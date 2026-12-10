@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -173,7 +175,7 @@ fun AnimatedExerciseGif(
 fun AnatomyFatigueBodyMap(
     fatigueByMuscleId: Map<Int, Int>,
     modifier: Modifier = Modifier,
-    mapHeight: Dp = 290.dp,
+    mapHeight: Dp = LocalGymAdaptive.current.anatomyMapHeight,
     highlightOnlyActive: Boolean = false
 ) {
     // Verified bijection between MuscleCatalog IDs (0..15) and front/back PNG layers
@@ -296,14 +298,16 @@ fun ExerciseDetailDialog(
         }
     }
 
+    val adaptive = LocalGymAdaptive.current
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
+                .responsiveDialogContainer(maxWidth = 580.dp)
+                .fillMaxHeight(),
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg
         ) {
@@ -312,7 +316,7 @@ fun ExerciseDetailDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(GymSurfaceElevated)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = adaptive.cardPadding, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -320,7 +324,9 @@ fun ExerciseDetailDialog(
                             text = exercise.name,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = GymTextPrimary
+                            color = GymTextPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (isCustom) {
                             Text(
@@ -332,23 +338,35 @@ fun ExerciseDetailDialog(
                         }
                     }
                     if (isCustom && onEditCustomExercise != null) {
-                        IconButton(onClick = { onEditCustomExercise(exercise) }) {
+                        IconButton(
+                            onClick = { onEditCustomExercise(exercise) },
+                            modifier = Modifier.size(38.dp)
+                        ) {
                             Icon(Icons.Default.Edit, contentDescription = "Editar ejercicio", tint = GymOrange)
                         }
                     }
                     if (isCustom && onDeleteCustomExercise != null) {
-                        IconButton(onClick = { onDeleteCustomExercise(exercise) }) {
+                        IconButton(
+                            onClick = { onDeleteCustomExercise(exercise) },
+                            modifier = Modifier.size(38.dp)
+                        ) {
                             Icon(Icons.Default.DeleteOutline, contentDescription = "Eliminar ejercicio", tint = FatigueRed)
                         }
                     }
-                    IconButton(onClick = onToggleFavorite) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.size(38.dp)
+                    ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Favorito",
                             tint = if (isFavorite) GymOrange else GymTextSecondary
                         )
                     }
-                    IconButton(onClick = onDismiss) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(38.dp)
+                    ) {
                         Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = GymTextPrimary)
                     }
                 }
@@ -361,12 +379,26 @@ fun ExerciseDetailDialog(
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        text = { Text("Ejecución y Músculos") }
+                        text = {
+                            Text(
+                                text = "Ejecución y Músculos",
+                                fontSize = if (adaptive.isCompactWidth) 12.sp else 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("Estadísticas (${history.size})") }
+                        text = {
+                            Text(
+                                text = "Estadísticas (${history.size})",
+                                fontSize = if (adaptive.isCompactWidth) 12.sp else 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                 }
 
@@ -374,7 +406,7 @@ fun ExerciseDetailDialog(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp)
+                        .padding(adaptive.cardPadding)
                 ) {
                     if (selectedTab == 0) {
                         if (exercise.gifAssetPath.isNotBlank()) {
@@ -383,7 +415,7 @@ fun ExerciseDetailDialog(
                                 contentDescription = exercise.name,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(220.dp)
+                                    .height(adaptive.dialogGifHeight)
                             )
                             Spacer(Modifier.height(12.dp))
                         }
@@ -458,23 +490,38 @@ fun ExerciseDetailDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Box(
                                         modifier = Modifier
                                             .size(10.dp)
                                             .background(badgeColor, CircleShape)
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(MuscleCatalog.getName(mId), color = GymTextPrimary, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = MuscleCatalog.getName(mId),
+                                        color = GymTextPrimary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    )
                                 }
-                                Text(roleLabel, color = badgeColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = roleLabel,
+                                    color = badgeColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.End
+                                )
                             }
                         }
 
                         Spacer(Modifier.height(14.dp))
                         AnatomyFatigueBodyMap(
                             fatigueByMuscleId = muscleHighlightMap,
-                            mapHeight = 220.dp,
+                            mapHeight = adaptive.dialogAnatomyMapHeight,
                             highlightOnlyActive = true
                         )
                     } else {
@@ -688,15 +735,16 @@ fun CreateOrEditCustomExerciseDialog(
         }
     }
 
+    val adaptive = LocalGymAdaptive.current
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .padding(horizontal = 12.dp),
+                .responsiveDialogContainer(maxWidth = 580.dp)
+                .fillMaxHeight(),
             shape = RoundedCornerShape(22.dp),
             color = GymCardBg
         ) {
@@ -705,7 +753,7 @@ fun CreateOrEditCustomExerciseDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(GymSurfaceElevated)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = adaptive.cardPadding, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -713,7 +761,10 @@ fun CreateOrEditCustomExerciseDialog(
                         text = if (initialExercise == null) "Crear Ejercicio / Máquina" else "Editar Ejercicio Propio",
                         color = GymOrange,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 17.sp
+                        fontSize = if (adaptive.isCompactWidth) 15.sp else 17.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = GymTextPrimary)
@@ -724,7 +775,7 @@ fun CreateOrEditCustomExerciseDialog(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
+                        .padding(adaptive.cardPadding),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Photo Picker Card (Camera + Gallery)
@@ -746,7 +797,8 @@ fun CreateOrEditCustomExerciseDialog(
                                     text = "Foto del Ejercicio / Máquina (Opcional)",
                                     color = GymTextPrimary,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 if (photoPath != null) {
                                     TextButton(
@@ -796,7 +848,7 @@ fun CreateOrEditCustomExerciseDialog(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(104.dp)
+                                        .heightIn(min = 96.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(GymCardBg)
                                         .border(1.dp, GymOrange.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
@@ -1045,10 +1097,13 @@ fun AppThemeSelectorCard(viewModel: GymWpViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Icon(Icons.Default.AcUnit, contentDescription = null, tint = ChristmasGold)
                         Spacer(Modifier.width(8.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Tema Navideño Activo",
                                 color = GymTextPrimary,
@@ -1092,7 +1147,7 @@ fun AppThemeSelectorCard(viewModel: GymWpViewModel) {
                             Box(Modifier.size(16.dp, 28.dp).background(xmas.previewSecondary))
                         }
                         Spacer(Modifier.width(12.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = xmas.displayName,
                                 color = GymTextPrimary,
@@ -1163,7 +1218,7 @@ fun AppThemeSelectorCard(viewModel: GymWpViewModel) {
                                 Box(Modifier.size(16.dp, 28.dp).background(option.previewSecondary))
                             }
                             Spacer(Modifier.width(12.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = option.displayName,
                                     color = GymTextPrimary,
@@ -1192,11 +1247,14 @@ fun AppThemeSelectorDialog(
     viewModel: GymWpViewModel,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.responsiveDialogContainer(maxWidth = 500.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -1217,14 +1275,33 @@ fun AppThemeSelectorDialog(
 
 @Composable
 fun StatMiniCard(label: String, value: String, modifier: Modifier = Modifier) {
+    val adaptive = LocalGymAdaptive.current
     Column(
         modifier = modifier
             .background(GymSurfaceElevated, RoundedCornerShape(10.dp))
-            .padding(10.dp),
+            .padding(
+                horizontal = if (adaptive.isCompactWidth) 6.dp else 10.dp,
+                vertical = if (adaptive.isCompactWidth) 8.dp else 10.dp
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(value, color = GymOrange, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text(label, color = GymTextSecondary, fontSize = 11.sp)
+        Text(
+            text = value,
+            color = GymOrange,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (adaptive.isCompactWidth) 14.sp else 16.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = label,
+            color = GymTextSecondary,
+            fontSize = if (adaptive.isCompactWidth) 10.sp else 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -1273,11 +1350,13 @@ fun ProgressionLineChart(
 /**
  * Reusable Google Drive SAF Auto-Sync Card & Dialog
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GoogleDriveSyncCard(
     viewModel: GymWpViewModel,
     modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalGymAdaptive.current
     val syncState by viewModel.driveSyncState.collectAsState()
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()) }
     var showConfirmUnlink by remember { mutableStateOf(false) }
@@ -1314,14 +1393,17 @@ fun GoogleDriveSyncCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = if (isLinked) Icons.Default.CloudDone else Icons.Default.CloudUpload,
                         contentDescription = null,
                         tint = if (isLinked) FatigueGreen else GymOrange
                     )
                     Spacer(Modifier.width(8.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Google Drive • Auto-Sync",
                             color = GymTextPrimary,
@@ -1336,6 +1418,7 @@ fun GoogleDriveSyncCard(
                     }
                 }
                 if (isLinked) {
+                    Spacer(Modifier.width(8.dp))
                     Switch(
                         checked = syncState.autoBackupEnabled,
                         onCheckedChange = { viewModel.toggleGoogleDriveAutoBackup(it) },
@@ -1359,38 +1442,70 @@ fun GoogleDriveSyncCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {
-                        if (isLinked) {
-                            viewModel.syncNowToGoogleDrive()
-                        } else {
-                            createDriveDocLauncher.launch("Cheese_WP_Backup.json")
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
-                    modifier = Modifier.weight(1f)
+            if (adaptive.isCompactWidth) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (isLinked) "Sincronizar Ahora" else "Vincular Google Drive", fontSize = 12.sp)
-                }
+                    Button(
+                        onClick = {
+                            if (isLinked) {
+                                viewModel.syncNowToGoogleDrive()
+                            } else {
+                                createDriveDocLauncher.launch("Cheese_WP_Backup.json")
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (isLinked) "Sincronizar Ahora" else "Vincular Google Drive", fontSize = 12.sp)
+                    }
 
-                OutlinedButton(
-                    onClick = { openDriveDocLauncher.launch(arrayOf("application/json", "*/*")) },
-                    modifier = Modifier.weight(1f)
+                    OutlinedButton(
+                        onClick = { openDriveDocLauncher.launch(arrayOf("application/json", "*/*")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Restaurar Drive", color = GymOrange, fontSize = 12.sp)
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.CloudDownload, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Restaurar Drive", color = GymOrange, fontSize = 12.sp)
+                    Button(
+                        onClick = {
+                            if (isLinked) {
+                                viewModel.syncNowToGoogleDrive()
+                            } else {
+                                createDriveDocLauncher.launch("Cheese_WP_Backup.json")
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (isLinked) "Sincronizar Ahora" else "Vincular Google Drive", fontSize = 12.sp)
+                    }
+
+                    OutlinedButton(
+                        onClick = { openDriveDocLauncher.launch(arrayOf("application/json", "*/*")) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Restaurar Drive", color = GymOrange, fontSize = 12.sp)
+                    }
                 }
             }
 
             if (isLinked) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -1424,13 +1539,20 @@ fun GoogleDriveSyncDialog(
     viewModel: GymWpViewModel,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.responsiveDialogContainer(maxWidth = 500.dp)
         ) {
-            Column(Modifier.padding(14.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(14.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 GoogleDriveSyncCard(viewModel = viewModel)
                 Spacer(Modifier.height(6.dp))
                 Row(
@@ -1459,14 +1581,19 @@ fun UserSwitcherDialog(
     var newGender by remember { mutableIntStateOf(1) }
     var userPendingDelete by remember { mutableStateOf<UserProfileEntity?>(null) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.responsiveDialogContainer(maxWidth = 500.dp)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
@@ -1525,12 +1652,14 @@ fun UserSwitcherDialog(
                                 )
                             }
                             Spacer(Modifier.width(10.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = user.name,
                                     color = GymTextPrimary,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${user.weightKg} kg • ${user.heightCm.toInt()} cm • ${user.daysPerWeek} días/sem",
@@ -1807,44 +1936,74 @@ fun AppUpdateDialogIfNeeded(viewModel: GymWpViewModel) {
 
 @Composable
 fun AppUpdateCard(viewModel: GymWpViewModel) {
+    val adaptive = LocalGymAdaptive.current
     val updateState by viewModel.appUpdateState.collectAsState()
     val context = LocalContext.current
     val (installedCode, installedName) = remember { AppUpdateManager.getInstalledVersion(context) }
+
+    val statusText = when (val s = updateState) {
+        is AppUpdateState.Checking -> "Buscando actualizaciones en GitHub..."
+        is AppUpdateState.UpToDate -> "Tienes la última versión instalada"
+        is AppUpdateState.UpdateAvailable -> "Nueva versión v${s.remote.versionName} disponible"
+        is AppUpdateState.Error -> s.message
+        else -> "Actualizaciones automáticas OTA desde GitHub activas"
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = GymCardBg),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "Cheese WP • v$installedName (Build $installedCode)",
-                    color = GymTextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                val statusText = when (val s = updateState) {
-                    is AppUpdateState.Checking -> "Buscando actualizaciones en GitHub..."
-                    is AppUpdateState.UpToDate -> "Tienes la última versión instalada"
-                    is AppUpdateState.UpdateAvailable -> "Nueva versión v${s.remote.versionName} disponible"
-                    is AppUpdateState.Error -> s.message
-                    else -> "Actualizaciones automáticas OTA desde GitHub activas"
-                }
-                Text(statusText, color = GymTextSecondary, fontSize = 12.sp)
-            }
-            OutlinedButton(
-                onClick = { viewModel.checkForAppUpdates(notifyIfAvailable = true) }
+        if (adaptive.isCompactWidth) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Buscar Update", color = GymOrange, fontSize = 12.sp)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Cheese WP • v$installedName (Build $installedCode)",
+                        color = GymTextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Text(statusText, color = GymTextSecondary, fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = { viewModel.checkForAppUpdates(notifyIfAvailable = true) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Buscar Actualización", color = GymOrange, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Cheese WP • v$installedName (Build $installedCode)",
+                        color = GymTextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Text(statusText, color = GymTextSecondary, fontSize = 12.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                OutlinedButton(
+                    onClick = { viewModel.checkForAppUpdates(notifyIfAvailable = true) }
+                ) {
+                    Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Buscar Update", color = GymOrange, fontSize = 12.sp)
+                }
             }
         }
     }

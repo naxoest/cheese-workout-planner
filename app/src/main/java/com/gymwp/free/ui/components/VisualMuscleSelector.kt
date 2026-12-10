@@ -92,6 +92,10 @@ private fun MuscleVisualTile(
     testTagValue: String,
     onClick: () -> Unit
 ) {
+    val adaptive = LocalGymAdaptive.current
+    val effectiveTileWidth = remember(tileWidth, adaptive.fontScale) {
+        (tileWidth.value * adaptive.fontScale.coerceIn(1f, 1.22f)).dp
+    }
     val isLight = LocalGymPalette.current.isLight
     val silhouetteTint = remember(isLight, isSelected) {
         when {
@@ -106,7 +110,7 @@ private fun MuscleVisualTile(
 
     Column(
         modifier = Modifier
-            .width(tileWidth)
+            .width(effectiveTileWidth)
             .clip(RoundedCornerShape(14.dp))
             .background(containerBg)
             .border(
