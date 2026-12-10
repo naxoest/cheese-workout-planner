@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -248,6 +250,10 @@ fun LiveWorkoutAssistantScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val adaptive = LocalGymAdaptive.current
+    val topSafeInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    val horizontalSafeInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    val bottomSafeInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
 
     // Live Room flows so any routine modification updates immediately mid-workout!
     val allDays by viewModel.allWorkoutDays.collectAsState()
@@ -632,12 +638,13 @@ fun LiveWorkoutAssistantScreen(
             .fillMaxSize()
             .background(GymDarkBg)
     ) {
-        // 1. Friendly Gym WP Top Header
+        // 1. Friendly Gym WP Top Header (Edge-to-Edge safe for Status Bar & Notch/Cutout)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(GymCardBg)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .windowInsetsPadding(topSafeInsets)
+                .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -664,9 +671,10 @@ fun LiveWorkoutAssistantScreen(
                         text = currentDayName,
                         color = GymTextPrimary,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
+                        fontSize = if (adaptive.isCompactWidth) 14.sp else 15.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(Modifier.width(4.dp))
                     Icon(
@@ -680,26 +688,32 @@ fun LiveWorkoutAssistantScreen(
                 val secs = elapsedSeconds % 60
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
                         text = "%02d:%02d".format(mins, secs),
                         color = if (isPaused) FatigueYellow else GymOrange,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp
+                        fontSize = if (adaptive.isCompactWidth) 13.sp else 14.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Text(
                         text = "• $completedSetsCount/$totalSetsCount series",
                         color = GymTextSecondary,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp
+                        fontSize = if (adaptive.isCompactWidth) 11.sp else 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (isPaused) {
                         Text(
                             text = "PAUSA",
                             color = FatigueYellow,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.sp
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -743,13 +757,22 @@ fun LiveWorkoutAssistantScreen(
                         containerColor = GymOrange,
                         contentColor = GymOnPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = if (adaptive.isCompactWidth) 8.dp else 10.dp,
+                        vertical = 6.dp
+                    ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(38.dp)
+                    modifier = Modifier.heightIn(min = 38.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(3.dp))
-                    Text("Ejercicio", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (adaptive.isCompactWidth) "Ejerc." else "Ejercicio",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
@@ -770,8 +793,9 @@ fun LiveWorkoutAssistantScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(GymCardBg.copy(alpha = 0.65f))
+                    .windowInsetsPadding(horizontalSafeInsets)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -975,7 +999,8 @@ fun LiveWorkoutAssistantScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .windowInsetsPadding(horizontalSafeInsets)
+                    .padding(horizontal = adaptive.screenHorizontalPadding),
                 contentPadding = PaddingValues(top = 10.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -1143,7 +1168,8 @@ fun LiveWorkoutAssistantScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .windowInsetsPadding(horizontalSafeInsets)
+                    .padding(horizontal = adaptive.screenHorizontalPadding),
                 contentPadding = PaddingValues(top = 10.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -1292,12 +1318,13 @@ fun LiveWorkoutAssistantScreen(
             }
         }
 
-        // 4. Docked Rest Countdown Banner + Finish Session Button
+        // 4. Docked Rest Countdown Banner + Finish Session Button (Edge-to-Edge Navigation Bar safe)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(GymCardBg)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .windowInsetsPadding(bottomSafeInsets)
+                .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (restRemainingSeconds > 0) {
@@ -1312,61 +1339,70 @@ fun LiveWorkoutAssistantScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Timer, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.width(8.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Timer, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Column {
                                     Text(
-                                        "TIEMPO DE DESCANSO",
+                                        text = if (adaptive.isCompactWidth) "DESCANSO" else "TIEMPO DE DESCANSO",
                                         color = Color.White.copy(alpha = 0.85f),
                                         fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
                                     )
                                     Text(
                                         text = "%02d:%02d".format(restRemainingSeconds / 60, restRemainingSeconds % 60),
                                         color = Color.White,
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.ExtraBold
+                                        fontSize = if (adaptive.isCompactWidth) 20.sp else 22.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilledTonalButton(
-                                    onClick = { adjustRestCountdown(-15) },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = Color.White.copy(alpha = 0.2f),
-                                        contentColor = Color.White
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color.White.copy(alpha = 0.20f))
+                                        .clickable { adjustRestCountdown(-15) }
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text("-15s", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("-15s", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                                 }
-                                FilledTonalButton(
-                                    onClick = { adjustRestCountdown(+15) },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = Color.White.copy(alpha = 0.2f),
-                                        contentColor = Color.White
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color.White.copy(alpha = 0.20f))
+                                        .clickable { adjustRestCountdown(+15) }
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text("+15s", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("+15s", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                                 }
-                                Button(
-                                    onClick = {
-                                        restEndElapsedMs = 0L
-                                        restEndWallClockMs = 0L
-                                        restRemainingSeconds = 0
-                                        WorkoutReminderManager.cancelRestTimerAlarm(context)
-                                        AppUpdateManager.cancelRestNotification(context)
-                                        saveSessionSnapshot()
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color.Black.copy(alpha = 0.35f),
-                                        contentColor = Color.White
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color.Black.copy(alpha = 0.35f))
+                                        .clickable {
+                                            restEndElapsedMs = 0L
+                                            restEndWallClockMs = 0L
+                                            restRemainingSeconds = 0
+                                            WorkoutReminderManager.cancelRestTimerAlarm(context)
+                                            AppUpdateManager.cancelRestNotification(context)
+                                            saveSessionSnapshot()
+                                        }
+                                        .padding(horizontal = 11.dp, vertical = 7.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text("Saltar", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("Saltar", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -1452,16 +1488,18 @@ fun LiveWorkoutAssistantScreen(
                     contentColor = GymOnPrimary
                 ),
                 shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
             ) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Finalizar y Registrar Entrenamiento",
+                    text = "Finalizar y Registrar Entrenamiento",
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp
+                    fontSize = if (adaptive.isCompactWidth) 13.sp else 15.sp,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -1724,7 +1762,10 @@ fun LiveWorkoutAssistantScreen(
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         text = "Duración: ${elapsedSeconds / 60} min • Calorías quemadas: ~$calories kcal",
                         color = GymTextPrimary,
@@ -1737,7 +1778,7 @@ fun LiveWorkoutAssistantScreen(
                     )
                     AnatomyFatigueBodyMap(
                         fatigueByMuscleId = updatedFatigueMap,
-                        mapHeight = 200.dp
+                        mapHeight = adaptive.dialogAnatomyMapHeight
                     )
                     val topFatigued = updatedFatigueMap.entries
                         .filter { it.key in 0..15 && it.value > 0 }
@@ -2335,12 +2376,13 @@ private fun LiveGymWpExerciseCard(
 
             Spacer(Modifier.height(12.dp))
 
-            // Tactile Set Rows (Gym WP style — clean steppers + tap-to-type + circular check!)
+            // Tactile Set Rows (Gym WP style — adaptive 1-row / 2-tier layout so numbers never clip on narrow/zoomed phones!)
+            val density = LocalDensity.current
             state.done.forEachIndexed { setIdx, isDone ->
                 val repVal = state.reps.getOrElse(setIdx) { "10" }
                 val loadVal = state.loads.getOrElse(setIdx) { "20" }
 
-                Row(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
@@ -2353,70 +2395,160 @@ private fun LiveGymWpExerciseCard(
                             color = if (isDone) FatigueGreen.copy(alpha = 0.55f) else Color.Transparent,
                             shape = RoundedCornerShape(14.dp)
                         )
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
-                    // Set Number Badge
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(if (isDone) FatigueGreen else GymOrange.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "${setIdx + 1}",
-                            color = if (isDone) Color.White else GymOrange,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 12.sp
-                        )
-                    }
+                    val effectiveInnerWidthDp = maxWidth.value / density.fontScale.coerceAtLeast(1f)
+                    val useTwoTierCompactRow = state.activeUnitType == 0 && effectiveInnerWidthDp < 318f
 
-                    // Reps / Time Stepper Control
-                    TactileStepperPill(
-                        valueText = repVal,
-                        unitText = unitLabel,
-                        onMinus = { onStepReps(setIdx, -1) },
-                        onPlus = { onStepReps(setIdx, +1) },
-                        onTapCenter = { onTapExactValue(setIdx, false, unitLabel) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (useTwoTierCompactRow) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isDone) FatigueGreen else GymOrange.copy(alpha = 0.16f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${setIdx + 1}",
+                                            color = if (isDone) Color.White else GymOrange,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    Text(
+                                        text = if (isDone) "Serie ${setIdx + 1} • Completada" else "Serie ${setIdx + 1}",
+                                        color = if (isDone) FatigueGreen else GymTextSecondary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                }
 
-                    // Weight (kg) Stepper Control
-                    if (state.activeUnitType == 0) {
-                        TactileStepperPill(
-                            valueText = loadVal,
-                            unitText = "kg",
-                            onMinus = { onStepLoad(setIdx, -2.5f) },
-                            onPlus = { onStepLoad(setIdx, +2.5f) },
-                            onTapCenter = { onTapExactValue(setIdx, true, "kg") },
-                            modifier = Modifier.weight(1.08f)
-                        )
-                    }
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isDone) FatigueGreen else GymCardBg)
+                                        .border(
+                                            width = if (isDone) 0.dp else 1.5.dp,
+                                            color = if (isDone) Color.Transparent else GymOrange.copy(alpha = 0.5f),
+                                            shape = CircleShape
+                                        )
+                                        .clickable { onToggleSetDone(setIdx, !isDone) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = if (isDone) "Desmarcar serie" else "Completar serie",
+                                        tint = if (isDone) Color.White else GymTextSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
 
-                    // Big Circular Check Button
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isDone) FatigueGreen else GymCardBg
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TactileStepperPill(
+                                    valueText = repVal,
+                                    unitText = unitLabel,
+                                    onMinus = { onStepReps(setIdx, -1) },
+                                    onPlus = { onStepReps(setIdx, +1) },
+                                    onTapCenter = { onTapExactValue(setIdx, false, unitLabel) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TactileStepperPill(
+                                    valueText = loadVal,
+                                    unitText = "kg",
+                                    onMinus = { onStepLoad(setIdx, -2.5f) },
+                                    onPlus = { onStepLoad(setIdx, +2.5f) },
+                                    onTapCenter = { onTapExactValue(setIdx, true, "kg") },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            // Set Number Badge
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isDone) FatigueGreen else GymOrange.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${setIdx + 1}",
+                                    color = if (isDone) Color.White else GymOrange,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp
+                                )
+                            }
+
+                            // Reps / Time Stepper Control
+                            TactileStepperPill(
+                                valueText = repVal,
+                                unitText = unitLabel,
+                                onMinus = { onStepReps(setIdx, -1) },
+                                onPlus = { onStepReps(setIdx, +1) },
+                                onTapCenter = { onTapExactValue(setIdx, false, unitLabel) },
+                                modifier = Modifier.weight(1f)
                             )
-                            .border(
-                                width = if (isDone) 0.dp else 1.5.dp,
-                                color = if (isDone) Color.Transparent else GymOrange.copy(alpha = 0.5f),
-                                shape = CircleShape
-                            )
-                            .clickable { onToggleSetDone(setIdx, !isDone) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = if (isDone) "Desmarcar serie" else "Completar serie",
-                            tint = if (isDone) Color.White else GymTextSecondary,
-                            modifier = Modifier.size(20.dp)
-                        )
+
+                            // Weight (kg) Stepper Control
+                            if (state.activeUnitType == 0) {
+                                TactileStepperPill(
+                                    valueText = loadVal,
+                                    unitText = "kg",
+                                    onMinus = { onStepLoad(setIdx, -2.5f) },
+                                    onPlus = { onStepLoad(setIdx, +2.5f) },
+                                    onTapCenter = { onTapExactValue(setIdx, true, "kg") },
+                                    modifier = Modifier.weight(1.08f)
+                                )
+                            }
+
+                            // Big Circular Check Button
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isDone) FatigueGreen else GymCardBg
+                                    )
+                                    .border(
+                                        width = if (isDone) 0.dp else 1.5.dp,
+                                        color = if (isDone) Color.Transparent else GymOrange.copy(alpha = 0.5f),
+                                        shape = CircleShape
+                                    )
+                                    .clickable { onToggleSetDone(setIdx, !isDone) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = if (isDone) "Desmarcar serie" else "Completar serie",
+                                    tint = if (isDone) Color.White else GymTextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -2526,20 +2658,24 @@ private fun TactileStepperPill(
                 .weight(1f)
                 .clip(RoundedCornerShape(6.dp))
                 .clickable(onClick = onTapCenter)
-                .padding(vertical = 2.dp)
+                .padding(horizontal = 2.dp, vertical = 2.dp)
         ) {
             Text(
                 text = valueText,
                 color = GymTextPrimary,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 15.sp,
-                maxLines = 1
+                fontSize = if (valueText.length >= 5) 13.sp else 15.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = unitText,
                 color = GymTextSecondary,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
             )
         }
 
