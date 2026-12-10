@@ -297,7 +297,12 @@ fun GymWpTheme(
         )
     }
 
-    CompositionLocalProvider(LocalGymPalette provides palette) {
+    val adaptiveInfo = rememberGymAdaptiveInfo()
+
+    CompositionLocalProvider(
+        LocalGymPalette provides palette,
+        LocalGymAdaptive provides adaptiveInfo
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             content = content

@@ -6,22 +6,32 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymwp.free.ui.GymWpViewModel
 import com.gymwp.free.ui.components.AppUpdateDialogIfNeeded
@@ -46,6 +55,7 @@ import com.gymwp.free.ui.theme.GymOrange
 import com.gymwp.free.ui.theme.GymTextPrimary
 import com.gymwp.free.ui.theme.GymTextSecondary
 import com.gymwp.free.ui.theme.GymWpTheme
+import com.gymwp.free.ui.theme.LocalGymAdaptive
 
 internal enum class BottomNavTab(val label: String, val icon: ImageVector) {
     HOME("Entrenar", Icons.Default.FitnessCenter),
@@ -58,6 +68,7 @@ internal enum class BottomNavTab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
             val vm: GymWpViewModel = viewModel()
             val selectedTheme by vm.selectedTheme.collectAsState()
@@ -67,19 +78,31 @@ class MainActivity : ComponentActivity() {
             GymWpTheme(themeOption = effectiveTheme) {
                 val context = LocalContext.current
                 val view = LocalView.current
+                val adaptive = LocalGymAdaptive.current
                 val bgArgb = GymDarkBg.toArgb()
                 val navBarArgb = GymCardBg.toArgb()
 
                 if (!view.isInEditMode) {
                     SideEffect {
+                        val transparent = android.graphics.Color.TRANSPARENT
+                        val statusStyle = if (effectiveTheme.isLight) {
+                            SystemBarStyle.light(transparent, transparent)
+                        } else {
+                            SystemBarStyle.dark(transparent)
+                        }
+                        val navStyle = if (effectiveTheme.isLight) {
+                            SystemBarStyle.light(navBarArgb, navBarArgb)
+                        } else {
+                            SystemBarStyle.dark(navBarArgb)
+                        }
+                        enableEdgeToEdge(
+                            statusBarStyle = statusStyle,
+                            navigationBarStyle = navStyle
+                        )
                         val window = (view.context as? Activity)?.window ?: return@SideEffect
-                        @Suppress("DEPRECATION")
-                        window.statusBarColor = bgArgb
-                        @Suppress("DEPRECATION")
-                        window.navigationBarColor = navBarArgb
-                        val controller = WindowCompat.getInsetsController(window, view)
-                        controller.isAppearanceLightStatusBars = effectiveTheme.isLight
-                        controller.isAppearanceLightNavigationBars = effectiveTheme.isLight
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            window.isNavigationBarContrastEnforced = false
+                        }
                     }
                 }
 
@@ -112,43 +135,78 @@ class MainActivity : ComponentActivity() {
                 // Live workout session persisted to disk so it stays open and auto-saved even if the user leaves the app
                 val activeLiveSession by vm.activeLiveSession.collectAsState()
 
+                val navLabelFontSize = remember(adaptive.isCompactWidth, adaptive.fontScale) {
+                    val baseSp = if (adaptive.isCompactWidth) 10f else 11f
+                    val compensated = if (adaptive.fontScale > 1.12f) {
+                        (baseSp / (adaptive.fontScale / 1.12f)).coerceAtLeast(8.5f)
+                    } else {
+                        baseSp
+                    }
+                    compensated.sp
+                }
+
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(GymDarkBg)
-                        .systemBarsPadding()
-                        .imePadding(),
+                        .background(GymDarkBg),
                     color = GymDarkBg
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val liveSession = activeLiveSession
                         if (liveSession != null) {
-                            LiveWorkoutAssistantScreen(
-                                viewModel = vm,
-                                planId = liveSession.planId,
-                                planName = liveSession.planName,
-                                dayId = liveSession.dayId,
-                                fallbackDayName = liveSession.fallbackDayName,
-                                initialPersistedSession = liveSession,
-                                onExitSession = {
-                                    vm.clearActiveLiveSession()
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(GymDarkBg)
+                                    .imePadding(),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .widthIn(max = adaptive.contentMaxWidth)
+                                        .fillMaxSize()
+                                ) {
+                                    LiveWorkoutAssistantScreen(
+                                        viewModel = vm,
+                                        planId = liveSession.planId,
+                                        planName = liveSession.planName,
+                                        dayId = liveSession.dayId,
+                                        fallbackDayName = liveSession.fallbackDayName,
+                                        initialPersistedSession = liveSession,
+                                        onExitSession = {
+                                            vm.clearActiveLiveSession()
+                                        }
+                                    )
                                 }
-                            )
+                            }
                         } else {
+                            val topAndHorizontalSafeInsets = WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            )
+                            val bottomAndHorizontalSafeInsets = WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                            )
+
                             Scaffold(
-                                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                                contentWindowInsets = topAndHorizontalSafeInsets,
                                 containerColor = GymDarkBg,
                                 topBar = {
                                     if (isChristmasSeason) {
                                         ChristmasGarlandStrip(
                                             modifier = Modifier
+                                                .fillMaxWidth()
                                                 .background(GymDarkBg)
+                                                .windowInsetsPadding(topAndHorizontalSafeInsets)
                                                 .padding(top = 2.dp)
                                         )
                                     }
                                 },
                                 bottomBar = {
-                                    Column {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(GymCardBg)
+                                    ) {
                                         if (isChristmasSeason) {
                                             HorizontalDivider(
                                                 thickness = 1.dp,
@@ -158,23 +216,26 @@ class MainActivity : ComponentActivity() {
                                         NavigationBar(
                                             containerColor = GymCardBg,
                                             contentColor = GymTextPrimary,
-                                            windowInsets = WindowInsets(0, 0, 0, 0)
+                                            windowInsets = bottomAndHorizontalSafeInsets
                                         ) {
                                             BottomNavTab.entries.forEach { tab ->
                                                 val selected = currentTab == tab
                                                 NavigationBarItem(
                                                     selected = selected,
                                                     onClick = { currentTabName = tab.name },
+                                                    alwaysShowLabel = true,
                                                     icon = {
                                                         Icon(
                                                             imageVector = tab.icon,
-                                                            contentDescription = tab.label
+                                                            contentDescription = tab.label,
+                                                            modifier = Modifier.size(if (adaptive.isCompactWidth) 22.dp else 24.dp)
                                                         )
                                                     },
                                                     label = {
                                                         Text(
                                                             text = tab.label,
-                                                            fontSize = 10.sp,
+                                                            fontSize = navLabelFontSize,
+                                                            lineHeight = (navLabelFontSize.value + 2f).sp,
                                                             maxLines = 1,
                                                             softWrap = false,
                                                             overflow = TextOverflow.Ellipsis
@@ -197,27 +258,36 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(innerPadding)
+                                        .imePadding(),
+                                    contentAlignment = Alignment.TopCenter
                                 ) {
-                                    when (currentTab) {
-                                        BottomNavTab.HOME -> HomeWorkoutsScreen(
-                                            viewModel = vm,
-                                            onStartLiveWorkout = { plan, day, _ ->
-                                                vm.startOrResumeLiveWorkout(
-                                                    planId = plan?.id,
-                                                    planName = plan?.name ?: "Entrenamiento Libre",
-                                                    dayId = day.id,
-                                                    fallbackDayName = day.name
-                                                )
-                                            },
-                                            onNavigateToSettings = { currentTabName = BottomNavTab.SETTINGS.name }
-                                        )
-                                        BottomNavTab.FATIGUE -> MuscleFatigueScreen(viewModel = vm)
-                                        BottomNavTab.EXERCISES -> CatalogAndStatsScreen(viewModel = vm)
-                                        BottomNavTab.BODY -> MyBodyScreen(
-                                            viewModel = vm,
-                                            onNavigateToSettings = { currentTabName = BottomNavTab.SETTINGS.name }
-                                        )
-                                        BottomNavTab.SETTINGS -> SettingsScreen(viewModel = vm)
+                                    Box(
+                                        modifier = Modifier
+                                            .widthIn(max = adaptive.contentMaxWidth)
+                                            .fillMaxWidth()
+                                            .fillMaxHeight()
+                                    ) {
+                                        when (currentTab) {
+                                            BottomNavTab.HOME -> HomeWorkoutsScreen(
+                                                viewModel = vm,
+                                                onStartLiveWorkout = { plan, day, _ ->
+                                                    vm.startOrResumeLiveWorkout(
+                                                        planId = plan?.id,
+                                                        planName = plan?.name ?: "Entrenamiento Libre",
+                                                        dayId = day.id,
+                                                        fallbackDayName = day.name
+                                                    )
+                                                },
+                                                onNavigateToSettings = { currentTabName = BottomNavTab.SETTINGS.name }
+                                            )
+                                            BottomNavTab.FATIGUE -> MuscleFatigueScreen(viewModel = vm)
+                                            BottomNavTab.EXERCISES -> CatalogAndStatsScreen(viewModel = vm)
+                                            BottomNavTab.BODY -> MyBodyScreen(
+                                                viewModel = vm,
+                                                onNavigateToSettings = { currentTabName = BottomNavTab.SETTINGS.name }
+                                            )
+                                            BottomNavTab.SETTINGS -> SettingsScreen(viewModel = vm)
+                                        }
                                     }
                                 }
                             }
