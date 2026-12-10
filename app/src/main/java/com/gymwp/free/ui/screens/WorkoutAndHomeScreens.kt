@@ -34,9 +34,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +65,7 @@ import com.gymwp.free.ui.components.VisualMuscleFilterStrip
 import com.gymwp.free.ui.theme.*
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeWorkoutsScreen(
     viewModel: GymWpViewModel,
@@ -70,6 +73,7 @@ fun HomeWorkoutsScreen(
     onNavigateToSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val adaptive = LocalGymAdaptive.current
     val profile by viewModel.userProfile.collectAsState()
     val plans by viewModel.workoutPlans.collectAsState()
     val allDays by viewModel.allWorkoutDays.collectAsState()
@@ -155,100 +159,238 @@ fun HomeWorkoutsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(GymDarkBg)
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = adaptive.screenHorizontalPadding)
     ) {
-        // Top Header & Quick Actions
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                val isChristmasSeason = remember { ChristmasThemeConfig.isChristmasSeason() }
+        // Top Header & Quick Actions (Adaptive 2-tier on compact/zoomed phones so "Cheese WP" never wraps vertically)
+        val isChristmasSeason = remember { ChristmasThemeConfig.isChristmasSeason() }
+        val isLinked = !driveSyncState.linkedUri.isNullOrBlank()
+
+        if (adaptive.isCompactWidth) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = "Cheese WP",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = GymOrange
-                    )
-                    if (isChristmasSeason) {
-                        ChristmasSeasonBadge()
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Cheese WP",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = GymOrange,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            if (isChristmasSeason) {
+                                ChristmasSeasonBadge()
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .padding(top = 3.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(GymSurfaceElevated)
+                                .clickable { showUserSwitcherDialog = true }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Person,
+                                contentDescription = "Cambiar Usuario",
+                                tint = GymOrange,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "${profile?.name ?: "Usuario"} (Cambiar)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = GymTextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onNavigateToSettings,
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Configuración",
+                                tint = GymOrange,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = { showDriveSyncDialog = true },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isLinked) Icons.Default.CloudDone else Icons.Default.CloudUpload,
+                                contentDescription = "Google Drive Auto-Sync",
+                                tint = if (isLinked) FatigueGreen else GymOrange,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilledTonalButton(
+                        onClick = { showFreestyleDialog = true },
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = GymSurfaceElevated),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 38.dp)
+                    ) {
+                        Icon(Icons.Default.Bolt, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Sesión Libre",
+                            color = GymTextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Button(
+                        onClick = { showSmartWizard = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 38.dp)
+                    ) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Plan IA",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Cheese WP",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = GymOrange,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        if (isChristmasSeason) {
+                            ChristmasSeasonBadge()
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(GymSurfaceElevated)
+                            .clickable { showUserSwitcherDialog = true }
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = "Cambiar Usuario",
+                            tint = GymOrange,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "${profile?.name ?: "Usuario"} (Cambiar)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = GymTextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(GymSurfaceElevated)
-                        .clickable { showUserSwitcherDialog = true }
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = "Cambiar Usuario",
-                        tint = GymOrange,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "${profile?.name ?: "Usuario"} (Cambiar)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = GymTextPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onNavigateToSettings,
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Configuración",
-                        tint = GymOrange,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                IconButton(
-                    onClick = { showDriveSyncDialog = true },
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    val isLinked = !driveSyncState.linkedUri.isNullOrBlank()
-                    Icon(
-                        imageVector = if (isLinked) Icons.Default.CloudDone else Icons.Default.CloudUpload,
-                        contentDescription = "Google Drive Auto-Sync",
-                        tint = if (isLinked) FatigueGreen else GymOrange,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                FilledTonalButton(
-                    onClick = { showFreestyleDialog = true },
-                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = GymSurfaceElevated),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Default.Bolt, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("Libre", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Button(
-                    onClick = { showSmartWizard = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("Plan IA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    IconButton(
+                        onClick = onNavigateToSettings,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Configuración",
+                            tint = GymOrange,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { showDriveSyncDialog = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isLinked) Icons.Default.CloudDone else Icons.Default.CloudUpload,
+                            contentDescription = "Google Drive Auto-Sync",
+                            tint = if (isLinked) FatigueGreen else GymOrange,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = { showFreestyleDialog = true },
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = GymSurfaceElevated),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.Bolt, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("Libre", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Button(
+                        onClick = { showSmartWizard = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("Plan IA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -381,7 +523,7 @@ fun HomeWorkoutsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 88.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Active Plan Overview Banner
@@ -428,10 +570,10 @@ fun HomeWorkoutsScreen(
                                     .clip(RoundedCornerShape(4.dp))
                             )
                             Spacer(Modifier.height(6.dp))
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
                                     text = "Sesiones completadas: ${activePlan.completedSessionsCount} / ${activePlan.targetSessionsCount}",
@@ -574,12 +716,15 @@ fun HomeWorkoutsScreen(
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalAlignment = Alignment.Top,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    FlowRow(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -700,15 +845,37 @@ fun HomeWorkoutsScreen(
 
                                 Spacer(Modifier.height(8.dp))
 
-                                // Frosted KPI Strip inside Header
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    DayHeaderKpiPill("${dayExercises.size} ejerc.", Modifier.weight(1f))
-                                    DayHeaderKpiPill("$totalSets series", Modifier.weight(1f))
-                                    DayHeaderKpiPill("$minDur-$maxDur m", Modifier.weight(1f))
-                                    DayHeaderKpiPill("~$estKcal kcal", Modifier.weight(1f))
+                                // Frosted KPI Strip inside Header (2x2 grid on compact widths so pills never truncate)
+                                if (adaptive.isCompactWidth) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            DayHeaderKpiPill("${dayExercises.size} ejercicios", Modifier.weight(1f))
+                                            DayHeaderKpiPill("$totalSets series", Modifier.weight(1f))
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            DayHeaderKpiPill("$minDur-$maxDur min", Modifier.weight(1f))
+                                            DayHeaderKpiPill("~$estKcal kcal", Modifier.weight(1f))
+                                        }
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        DayHeaderKpiPill("${dayExercises.size} ejerc.", Modifier.weight(1f))
+                                        DayHeaderKpiPill("$totalSets series", Modifier.weight(1f))
+                                        DayHeaderKpiPill("$minDur-$maxDur m", Modifier.weight(1f))
+                                        DayHeaderKpiPill("~$estKcal kcal", Modifier.weight(1f))
+                                    }
                                 }
                             }
 
@@ -1017,13 +1184,13 @@ fun HomeWorkoutsScreen(
                                                             gifAssetPath = catEx?.gifAssetPath.orEmpty(),
                                                             contentDescription = exName,
                                                             modifier = Modifier
-                                                                .size(56.dp)
+                                                                .size(if (adaptive.isCompactWidth) 48.dp else 56.dp)
                                                                 .clickable {
                                                                     if (catEx != null) inspectingCatalogExercise = catEx
                                                                     else editingWorkoutExercise = wEx
                                                                 }
                                                         )
-                                                        Spacer(Modifier.width(10.dp))
+                                                        Spacer(Modifier.width(if (adaptive.isCompactWidth) 8.dp else 10.dp))
 
                                                         Column(Modifier.weight(1f)) {
                                                             Text(
@@ -1547,13 +1714,14 @@ fun HomeWorkoutsScreen(
                     Text("Días de la semana programados:", fontSize = 13.sp, color = GymTextSecondary, fontWeight = FontWeight.SemiBold)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         WorkoutDayScheduleCodec.DAY_LABELS.forEachIndexed { idx, shortLabel ->
                             val dayNum = idx + 1
                             val isSelected = dayNum in selectedDays
                             Box(
                                 modifier = Modifier
+                                    .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (isSelected) GymOrange else GymSurfaceElevated)
                                     .border(
@@ -1564,14 +1732,16 @@ fun HomeWorkoutsScreen(
                                     .clickable {
                                         selectedDays = if (isSelected) selectedDays.filter { it != dayNum } else (selectedDays + dayNum).sorted()
                                     }
-                                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                                    .padding(vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = shortLabel,
                                     color = if (isSelected) GymOnPrimary else GymTextSecondary,
                                     fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
+                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -1620,13 +1790,14 @@ fun HomeWorkoutsScreen(
                     Text("Días de la semana programados:", fontSize = 13.sp, color = GymTextSecondary, fontWeight = FontWeight.SemiBold)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         WorkoutDayScheduleCodec.DAY_LABELS.forEachIndexed { idx, shortLabel ->
                             val dayNum = idx + 1
                             val isSelected = dayNum in selectedDays
                             Box(
                                 modifier = Modifier
+                                    .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (isSelected) GymOrange else GymSurfaceElevated)
                                     .border(
@@ -1637,14 +1808,16 @@ fun HomeWorkoutsScreen(
                                     .clickable {
                                         selectedDays = if (isSelected) selectedDays.filter { it != dayNum } else (selectedDays + dayNum).sorted()
                                     }
-                                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                                    .padding(vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = shortLabel,
                                     color = if (isSelected) GymOnPrimary else GymTextSecondary,
                                     fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
+                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -1834,12 +2007,14 @@ fun HomeWorkoutsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SmartPlanOnboardingDialog(
     initialProfile: UserProfileEntity,
     onDismiss: () -> Unit,
     onConfirm: (UserProfileEntity) -> Unit
 ) {
+    val adaptive = LocalGymAdaptive.current
     var userName by remember(initialProfile.id) { mutableStateOf(initialProfile.name) }
     var gender by remember(initialProfile.id) { mutableIntStateOf(initialProfile.gender) }
     var birthYear by remember(initialProfile.id) { mutableStateOf(initialProfile.birthYear.toString()) }
@@ -1850,15 +2025,18 @@ fun SmartPlanOnboardingDialog(
     var place by remember(initialProfile.id) { mutableIntStateOf(initialProfile.trainingPlace) }
     var daysPerWeek by remember(initialProfile.id) { mutableIntStateOf(initialProfile.daysPerWeek.coerceIn(2, 6)) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.responsiveDialogContainer(maxWidth = 540.dp)
         ) {
             Column(
                 modifier = Modifier
-                    .padding(18.dp)
+                    .padding(adaptive.cardPadding)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -1882,7 +2060,10 @@ fun SmartPlanOnboardingDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     FilterChip(
                         selected = gender == 0,
                         onClick = { gender = 0 },
@@ -1895,25 +2076,60 @@ fun SmartPlanOnboardingDialog(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (adaptive.isCompactWidth) {
                     OutlinedTextField(
                         value = birthYear,
                         onValueChange = { birthYear = it },
-                        label = { Text("Año Nac.") },
-                        modifier = Modifier.weight(1f)
+                        label = { Text("Año de Nacimiento") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = heightCm,
-                        onValueChange = { heightCm = it },
-                        label = { Text("Altura (cm)") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = weightKg,
-                        onValueChange = { weightKg = it },
-                        label = { Text("Peso (kg)") },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = heightCm,
+                            onValueChange = { heightCm = it },
+                            label = { Text("Altura (cm)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = weightKg,
+                            onValueChange = { weightKg = it },
+                            label = { Text("Peso (kg)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = birthYear,
+                            onValueChange = { birthYear = it },
+                            label = { Text("Año Nac.") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = heightCm,
+                            onValueChange = { heightCm = it },
+                            label = { Text("Altura (cm)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = weightKg,
+                            onValueChange = { weightKg = it },
+                            label = { Text("Peso (kg)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
 
                 Text("Objetivo Principal:", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1931,7 +2147,10 @@ fun SmartPlanOnboardingDialog(
                 }
 
                 Text("Nivel de Experiencia:", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     listOf("Principiante", "Intermedio", "Avanzado").forEachIndexed { idx, label ->
                         FilterChip(
                             selected = level == idx,
@@ -1942,7 +2161,10 @@ fun SmartPlanOnboardingDialog(
                 }
 
                 Text("Equipamiento / Lugar:", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     listOf("Gimnasio", "En Casa", "Peso Corporal").forEachIndexed { idx, label ->
                         FilterChip(
                             selected = place == idx,
@@ -2000,8 +2222,10 @@ fun FreestyleGeneratorDialog(
     onDismiss: () -> Unit,
     onGenerate: (Int, List<Int>) -> Unit
 ) {
+    val adaptive = LocalGymAdaptive.current
     var durationMinutes by remember { mutableIntStateOf(45) }
     val selectedMuscles = remember { mutableStateListOf<Int>() }
+    val listMaxHeight = (adaptive.screenHeightDp * 0.24f).coerceIn(120f, 195f).dp
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2028,7 +2252,7 @@ fun FreestyleGeneratorDialog(
                 Text("Músculos a entrenar (Opcional):", color = GymTextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Column(
                     modifier = Modifier
-                        .height(180.dp)
+                        .heightIn(min = 110.dp, max = listMaxHeight)
                         .verticalScroll(rememberScrollState())
                 ) {
                     MuscleCatalog.ALL_MUSCLES.take(16).forEach { m ->
@@ -2098,19 +2322,20 @@ fun ExercisePickerModal(
         }
     }
 
+    val adaptive = LocalGymAdaptive.current
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.90f)
-                .padding(horizontal = 12.dp),
+                .responsiveDialogContainer(maxWidth = 580.dp)
+                .fillMaxHeight(),
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg
         ) {
-            Column(Modifier.padding(14.dp)) {
+            Column(Modifier.padding(adaptive.cardPadding)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -2355,6 +2580,7 @@ private class EditableAlternativeOption(
     val loadsList: SnapshotStateList<String>
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditWorkoutExerciseDialog(
     exercise: WorkoutExerciseEntity,
@@ -2455,6 +2681,9 @@ fun EditWorkoutExerciseDialog(
         }.orEmpty()
     }
 
+    val adaptive = LocalGymAdaptive.current
+    val density = LocalDensity.current
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -2463,9 +2692,8 @@ fun EditWorkoutExerciseDialog(
             shape = RoundedCornerShape(24.dp),
             color = GymCardBg,
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .padding(horizontal = 12.dp)
+                .responsiveDialogContainer(maxWidth = 580.dp)
+                .fillMaxHeight()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // 1. Friendly Gym WP Hero Exercise Header
@@ -2473,7 +2701,7 @@ fun EditWorkoutExerciseDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(GymSurfaceElevated)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = adaptive.cardPadding, vertical = 12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -2598,10 +2826,10 @@ fun EditWorkoutExerciseDialog(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
@@ -2841,13 +3069,13 @@ fun EditWorkoutExerciseDialog(
                     }
 
                     // Series Count + One-Tap Replicate S1 Bar
-                    Row(
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(GymSurfaceElevated, RoundedCornerShape(14.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -2947,94 +3175,206 @@ fun EditWorkoutExerciseDialog(
                         fontSize = 11.sp
                     )
 
-                    // Tactile Set Cards (Serie 1..N)
+                    // Tactile Set Cards (Serie 1..N) — adaptive 2-tier layout on narrow/zoomed phones
                     repsList.forEachIndexed { idx, repVal ->
-                        Row(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(GymSurfaceElevated, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            // Set Badge
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(GymOrange.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "${idx + 1}",
-                                    color = GymOrange,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp
-                                )
-                            }
+                            val effectiveSetRowWidthDp = maxWidth.value / density.fontScale.coerceAtLeast(1f)
+                            val useTwoTierEditorRow = activeUnitType == 0 && effectiveSetRowWidthDp < 318f
 
-                            // Reps / Duration Stepper Pill
-                            EditorTactileStepperPill(
-                                valueText = repVal,
-                                unitText = unitLabel,
-                                onMinus = {
-                                    val cur = repsList[idx].toIntOrNull() ?: 10
-                                    repsList[idx] = (cur - repStepDelta).coerceAtLeast(1).toString()
-                                },
-                                onPlus = {
-                                    val cur = repsList[idx].toIntOrNull() ?: 10
-                                    repsList[idx] = (cur + repStepDelta).coerceAtLeast(1).toString()
-                                },
-                                onTapCenter = {
-                                    exactFieldTarget = EditorExactFieldTarget(
-                                        setIndex = idx,
-                                        isLoadField = false,
-                                        currentValue = repsList[idx],
-                                        unitLabel = unitLabel
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            // Load (kg) Stepper Pill when applicable
-                            if (activeUnitType == 0) {
-                                EditorTactileStepperPill(
-                                    valueText = loadsList[idx],
-                                    unitText = "kg",
-                                    onMinus = {
-                                        val cur = loadsList[idx].replace(',', '.').toFloatOrNull() ?: 20f
-                                        loadsList[idx] = formatEditorLoad(cur - 2.5f)
-                                    },
-                                    onPlus = {
-                                        val cur = loadsList[idx].replace(',', '.').toFloatOrNull() ?: 20f
-                                        loadsList[idx] = formatEditorLoad(cur + 2.5f)
-                                    },
-                                    onTapCenter = {
-                                        exactFieldTarget = EditorExactFieldTarget(
-                                            setIndex = idx,
-                                            isLoadField = true,
-                                            currentValue = loadsList[idx],
-                                            unitLabel = "kg"
-                                        )
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            if (repsList.size > 1) {
-                                IconButton(
-                                    onClick = {
-                                        repsList.removeAt(idx)
-                                        loadsList.removeAt(idx)
-                                    },
-                                    modifier = Modifier.size(28.dp)
+                            if (useTwoTierEditorRow) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = "Quitar serie",
-                                        tint = GymTextSecondary.copy(alpha = 0.75f),
-                                        modifier = Modifier.size(16.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(26.dp)
+                                                    .clip(CircleShape)
+                                                    .background(GymOrange.copy(alpha = 0.18f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = "${idx + 1}",
+                                                    color = GymOrange,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                            Text(
+                                                text = "Serie ${idx + 1}",
+                                                color = GymTextPrimary,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp
+                                            )
+                                        }
+                                        if (repsList.size > 1) {
+                                            IconButton(
+                                                onClick = {
+                                                    repsList.removeAt(idx)
+                                                    loadsList.removeAt(idx)
+                                                },
+                                                modifier = Modifier.size(28.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Close,
+                                                    contentDescription = "Quitar serie",
+                                                    tint = GymTextSecondary.copy(alpha = 0.75f),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        EditorTactileStepperPill(
+                                            valueText = repVal,
+                                            unitText = unitLabel,
+                                            onMinus = {
+                                                val cur = repsList[idx].toIntOrNull() ?: 10
+                                                repsList[idx] = (cur - repStepDelta).coerceAtLeast(1).toString()
+                                            },
+                                            onPlus = {
+                                                val cur = repsList[idx].toIntOrNull() ?: 10
+                                                repsList[idx] = (cur + repStepDelta).coerceAtLeast(1).toString()
+                                            },
+                                            onTapCenter = {
+                                                exactFieldTarget = EditorExactFieldTarget(
+                                                    setIndex = idx,
+                                                    isLoadField = false,
+                                                    currentValue = repsList[idx],
+                                                    unitLabel = unitLabel
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+
+                                        EditorTactileStepperPill(
+                                            valueText = loadsList[idx],
+                                            unitText = "kg",
+                                            onMinus = {
+                                                val cur = loadsList[idx].replace(',', '.').toFloatOrNull() ?: 20f
+                                                loadsList[idx] = formatEditorLoad(cur - 2.5f)
+                                            },
+                                            onPlus = {
+                                                val cur = loadsList[idx].replace(',', '.').toFloatOrNull() ?: 20f
+                                                loadsList[idx] = formatEditorLoad(cur + 2.5f)
+                                            },
+                                            onTapCenter = {
+                                                exactFieldTarget = EditorExactFieldTarget(
+                                                    setIndex = idx,
+                                                    isLoadField = true,
+                                                    currentValue = loadsList[idx],
+                                                    unitLabel = "kg"
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    // Set Badge
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(GymOrange.copy(alpha = 0.18f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${idx + 1}",
+                                            color = GymOrange,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+
+                                    // Reps / Duration Stepper Pill
+                                    EditorTactileStepperPill(
+                                        valueText = repVal,
+                                        unitText = unitLabel,
+                                        onMinus = {
+                                            val cur = repsList[idx].toIntOrNull() ?: 10
+                                            repsList[idx] = (cur - repStepDelta).coerceAtLeast(1).toString()
+                                        },
+                                        onPlus = {
+                                            val cur = repsList[idx].toIntOrNull() ?: 10
+                                            repsList[idx] = (cur + repStepDelta).coerceAtLeast(1).toString()
+                                        },
+                                        onTapCenter = {
+                                            exactFieldTarget = EditorExactFieldTarget(
+                                                setIndex = idx,
+                                                isLoadField = false,
+                                                currentValue = repsList[idx],
+                                                unitLabel = unitLabel
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
+
+                                    // Load (kg) Stepper Pill when applicable
+                                    if (activeUnitType == 0) {
+                                        EditorTactileStepperPill(
+                                            valueText = loadsList[idx],
+                                            unitText = "kg",
+                                            onMinus = {
+                                                val cur = loadsList[idx].replace(',', '.').toFloatOrNull() ?: 20f
+                                                loadsList[idx] = formatEditorLoad(cur - 2.5f)
+                                            },
+                                            onPlus = {
+                                                val cur = loadsList[idx].replace(',', '.').toFloatOrNull() ?: 20f
+                                                loadsList[idx] = formatEditorLoad(cur + 2.5f)
+                                            },
+                                            onTapCenter = {
+                                                exactFieldTarget = EditorExactFieldTarget(
+                                                    setIndex = idx,
+                                                    isLoadField = true,
+                                                    currentValue = loadsList[idx],
+                                                    unitLabel = "kg"
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+
+                                    if (repsList.size > 1) {
+                                        IconButton(
+                                            onClick = {
+                                                repsList.removeAt(idx)
+                                                loadsList.removeAt(idx)
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = "Quitar serie",
+                                                tint = GymTextSecondary.copy(alpha = 0.75f),
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -3066,10 +3406,10 @@ fun EditWorkoutExerciseDialog(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Timer, contentDescription = null, tint = GymOrange, modifier = Modifier.size(18.dp))
@@ -3476,20 +3816,24 @@ private fun EditorTactileStepperPill(
                 .weight(1f)
                 .clip(RoundedCornerShape(6.dp))
                 .clickable(onClick = onTapCenter)
-                .padding(vertical = 2.dp)
+                .padding(horizontal = 2.dp, vertical = 2.dp)
         ) {
             Text(
                 text = valueText,
                 color = GymTextPrimary,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 15.sp,
-                maxLines = 1
+                fontSize = if (valueText.length >= 5) 13.sp else 15.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = unitText,
                 color = GymTextSecondary,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
             )
         }
 
@@ -3519,14 +3863,15 @@ private fun DayHeaderKpiPill(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(9.dp))
-            .background(Color.Black.copy(alpha = 0.24f))
-            .padding(horizontal = 4.dp, vertical = 5.dp),
+            .background(GymCardBg)
+            .border(1.dp, GymBorder, RoundedCornerShape(9.dp))
+            .padding(horizontal = 6.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = Color.White,
-            fontSize = 10.sp,
+            color = GymTextPrimary,
+            fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

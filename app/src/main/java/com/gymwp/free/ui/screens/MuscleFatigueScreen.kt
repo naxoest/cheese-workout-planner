@@ -26,8 +26,10 @@ import com.gymwp.free.ui.components.AnatomyFatigueBodyMap
 import com.gymwp.free.ui.components.ConfirmDeleteDialog
 import com.gymwp.free.ui.theme.*
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MuscleFatigueScreen(viewModel: GymWpViewModel) {
+    val adaptive = LocalGymAdaptive.current
     val fatigueList by viewModel.muscleFatigueList.collectAsState()
     val fatigueEntityMap = remember(fatigueList) {
         fatigueList.associateBy { it.muscleId }
@@ -42,17 +44,17 @@ fun MuscleFatigueScreen(viewModel: GymWpViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(GymDarkBg)
-            .padding(horizontal = 14.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp),
+            .padding(horizontal = adaptive.screenHorizontalPadding),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "fatigue_header") {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f, fill = false)) {
                     Text(
                         text = "Mapa de Fatiga Muscular 2D",
                         style = MaterialTheme.typography.titleLarge,
@@ -65,7 +67,10 @@ fun MuscleFatigueScreen(viewModel: GymWpViewModel) {
                         fontSize = 12.sp
                     )
                 }
-                TextButton(onClick = { showConfirmResetFatigue = true }) {
+                TextButton(
+                    onClick = { showConfirmResetFatigue = true },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
                     Icon(
                         Icons.Default.Refresh,
                         contentDescription = "Reiniciar fatiga muscular",
@@ -73,7 +78,7 @@ fun MuscleFatigueScreen(viewModel: GymWpViewModel) {
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Recuperar 100%", color = GymOrange, fontSize = 12.sp)
+                    Text("Recuperar 100%", color = GymOrange, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -85,21 +90,43 @@ fun MuscleFatigueScreen(viewModel: GymWpViewModel) {
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.padding(adaptive.cardPadding)) {
                     AnatomyFatigueBodyMap(
                         fatigueByMuscleId = fatigueMap,
-                        mapHeight = 290.dp
+                        mapHeight = adaptive.anatomyMapHeight
                     )
                     Spacer(Modifier.height(12.dp))
-                    // 4-Band Legend
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        FatigueLegendDot("0-19% Óptimo", FatigueGreen)
-                        FatigueLegendDot("20-44% Leve", FatigueBlue)
-                        FatigueLegendDot("45-69% Media", FatigueYellow)
-                        FatigueLegendDot("70-100% Alta", FatigueRed)
+                    // 4-Band Legend (2x2 grid on compact screens / 1x4 row on wider screens)
+                    if (adaptive.isCompactWidth) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FatigueLegendDot("0-19% Óptimo", FatigueGreen, Modifier.weight(1f))
+                                FatigueLegendDot("20-44% Leve", FatigueBlue, Modifier.weight(1f))
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FatigueLegendDot("45-69% Media", FatigueYellow, Modifier.weight(1f))
+                                FatigueLegendDot("70-100% Alta", FatigueRed, Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            FatigueLegendDot("0-19% Óptimo", FatigueGreen)
+                            FatigueLegendDot("20-44% Leve", FatigueBlue)
+                            FatigueLegendDot("45-69% Media", FatigueYellow)
+                            FatigueLegendDot("70-100% Alta", FatigueRed)
+                        }
                     }
                 }
             }
@@ -126,7 +153,11 @@ fun MuscleFatigueScreen(viewModel: GymWpViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
+                        ) {
                             Text(
                                 text = mInfo.nameEs,
                                 color = GymTextPrimary,
@@ -222,14 +253,21 @@ fun MuscleFatigueScreen(viewModel: GymWpViewModel) {
 }
 
 @Composable
-private fun FatigueLegendDot(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun FatigueLegendDot(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Box(
             modifier = Modifier
                 .size(10.dp)
                 .background(color, CircleShape)
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(5.dp))
         Text(label, color = GymTextSecondary, fontSize = 11.sp)
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -66,8 +67,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
+    val adaptive = LocalGymAdaptive.current
     var activeSubTab by remember { mutableIntStateOf(0) } // 0: Catálogo + Personalizados, 1: Estadísticas
     var filterState by remember { mutableStateOf(ExerciseFilterState()) }
     var showCreateCustomModal by remember { mutableStateOf(false) }
@@ -110,17 +113,33 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
             Tab(
                 selected = activeSubTab == 0,
                 onClick = { activeSubTab = 0 },
-                text = { Text("Ejercicios (${filteredCatalog.size})", fontWeight = FontWeight.Bold) }
+                text = {
+                    Text(
+                        text = "Ejercicios (${filteredCatalog.size})",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (adaptive.isCompactWidth) 12.sp else 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
             Tab(
                 selected = activeSubTab == 1,
                 onClick = { activeSubTab = 1 },
-                text = { Text("Estadísticas (${finishedWorkouts.size})", fontWeight = FontWeight.Bold) }
+                text = {
+                    Text(
+                        text = "Estadísticas (${finishedWorkouts.size})",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (adaptive.isCompactWidth) 12.sp else 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
         }
 
         if (activeSubTab == 0) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Column(Modifier.padding(horizontal = adaptive.screenHorizontalPadding, vertical = 8.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -128,7 +147,13 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
                     OutlinedTextField(
                         value = filterState.searchQuery,
                         onValueChange = { filterState = filterState.copy(searchQuery = it) },
-                        placeholder = { Text("Buscar ejercicio o máquina...") },
+                        placeholder = {
+                            Text(
+                                text = "Buscar ejercicio o máquina...",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -140,11 +165,12 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
                             contentColor = GymOnPrimary
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                        modifier = Modifier.heightIn(min = 50.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Crear ejercicio", modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Crear", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Crear", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                     }
                 }
 
@@ -231,8 +257,8 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 14.dp),
-                    contentPadding = PaddingValues(bottom = 88.dp),
+                        .padding(horizontal = adaptive.screenHorizontalPadding),
+                    contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredCatalog, key = { it.id }) { ex ->
@@ -259,11 +285,14 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
                             AnimatedExerciseGif(
                                 gifAssetPath = ex.gifAssetPath,
                                 contentDescription = ex.name,
-                                modifier = Modifier.size(64.dp)
+                                modifier = Modifier.size(if (adaptive.isCompactWidth) 54.dp else 64.dp)
                             )
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(if (adaptive.isCompactWidth) 10.dp else 12.dp))
                             Column(Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
                                     Text(
                                         text = ex.name,
                                         color = GymTextPrimary,
@@ -271,7 +300,6 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
                                         fontSize = 14.sp
                                     )
                                     if (isCustom) {
-                                        Spacer(Modifier.width(6.dp))
                                         Text(
                                             text = "Personalizado",
                                             color = GymOrange,
@@ -363,8 +391,8 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 14.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp),
+                    .padding(horizontal = adaptive.screenHorizontalPadding),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
@@ -508,8 +536,22 @@ fun CatalogAndStatsScreen(viewModel: GymWpViewModel) {
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(WorkoutDayScheduleCodec.getCleanName(fw.dayName), color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                        Text(dateFormat.format(Date(fw.timestampMillis)), color = GymTextSecondary, fontSize = 11.sp)
+                                        Text(
+                                            text = WorkoutDayScheduleCodec.getCleanName(fw.dayName),
+                                            color = GymTextPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 6.dp)
+                                        )
+                                        Text(
+                                            text = dateFormat.format(Date(fw.timestampMillis)),
+                                            color = GymTextSecondary,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                     }
                                     Text(fw.planName, color = GymOrange, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                     Spacer(Modifier.height(4.dp))
@@ -688,6 +730,63 @@ private fun formatWeightHistoryClean(value: Float): String {
 }
 
 @Composable
+private fun HistorySetStepperPill(
+    displayText: String,
+    valueColor: Color,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    onTapCenter: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(GymSurfaceElevated.copy(alpha = 0.5f))
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = GymSurfaceElevated,
+            modifier = Modifier
+                .size(26.dp)
+                .clickable(onClick = onMinus)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("-", color = GymTextPrimary, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+        Text(
+            text = displayText,
+            color = valueColor,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 12.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onTapCenter)
+                .padding(horizontal = 4.dp, vertical = 3.dp)
+        )
+        Surface(
+            shape = CircleShape,
+            color = GymSurfaceElevated,
+            modifier = Modifier
+                .size(26.dp)
+                .clickable(onClick = onPlus)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("+", color = GymTextPrimary, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun FinishedWorkoutReadOnlyDialog(
     workout: FinishedWorkoutDayEntity,
     exercisesDone: List<FinishedExerciseEntity>,
@@ -697,6 +796,8 @@ private fun FinishedWorkoutReadOnlyDialog(
     onInspectCatalogExercise: (CatalogExercise) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val adaptive = LocalGymAdaptive.current
+    val density = LocalDensity.current
     val allCatalog by viewModel.allAvailableExercises.collectAsState()
     var isEditing by remember(workout.id, initialEditMode) { mutableStateOf(initialEditMode) }
     var editableDurationMinutes by remember(workout.id, workout.durationSeconds) {
@@ -766,9 +867,8 @@ private fun FinishedWorkoutReadOnlyDialog(
             shape = RoundedCornerShape(22.dp),
             color = GymCardBg,
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .padding(horizontal = 12.dp)
+                .responsiveDialogContainer(maxWidth = 580.dp)
+                .fillMaxHeight()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Header Banner (Read-Only or Edit Mode)
@@ -776,12 +876,12 @@ private fun FinishedWorkoutReadOnlyDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(GymSurfaceElevated)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = adaptive.cardPadding, vertical = 12.dp)
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -792,7 +892,7 @@ private fun FinishedWorkoutReadOnlyDialog(
                                     if (isEditing) GymOrange else GymBorder,
                                     RoundedCornerShape(8.dp)
                                 )
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -803,7 +903,7 @@ private fun FinishedWorkoutReadOnlyDialog(
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
-                                text = if (isEditing) "EDITANDO ENTRENAMIENTO" else "HISTORIAL DE ENTRENAMIENTO",
+                                text = if (isEditing) "EDITANDO ENTRENAMIENTO" else "HISTORIAL",
                                 color = if (isEditing) GymOrange else GymTextSecondary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 10.sp
@@ -827,7 +927,7 @@ private fun FinishedWorkoutReadOnlyDialog(
                                     ),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                     shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.height(30.dp)
+                                    modifier = Modifier.heightIn(min = 32.dp)
                                 ) {
                                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -836,7 +936,7 @@ private fun FinishedWorkoutReadOnlyDialog(
                             }
                             IconButton(
                                 onClick = onDismiss,
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
                                     Icons.Default.Close,
@@ -1048,137 +1148,136 @@ private fun FinishedWorkoutReadOnlyDialog(
                                     }
                                 }
 
-                                // Editable Sets Rows
+                                // Editable Sets Rows — responsive weighted steppers so Reps & Kg never collide on 360dp
                                 draft.reps.indices.forEach { setIdx ->
                                     val repVal = draft.reps.getOrElse(setIdx) { "10" }
                                     val loadVal = draft.loads.getOrElse(setIdx) { "20" }
-                                    Row(
+                                    BoxWithConstraints(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(GymCardBg)
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                            .padding(horizontal = 8.dp, vertical = 6.dp)
                                     ) {
-                                        Text(
-                                            text = "S${setIdx + 1}",
-                                            color = GymOrange,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 12.sp,
-                                            modifier = Modifier.width(28.dp)
-                                        )
+                                        val effectiveHistoryRowDp = maxWidth.value / density.fontScale.coerceAtLeast(1f)
+                                        val stackHistoryRow = isWeighted && effectiveHistoryRowDp < 295f
 
-                                        // Reps / Time Stepper
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = GymSurfaceElevated,
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .clickable {
-                                                        val cur = repVal.toIntOrNull() ?: 10
-                                                        draft.reps[setIdx] = (cur - 1).coerceAtLeast(1).toString()
-                                                    }
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text("-", color = GymTextPrimary, fontWeight = FontWeight.ExtraBold)
-                                                }
-                                            }
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = GymSurfaceElevated,
-                                                modifier = Modifier.clickable {
-                                                    exactEditTarget = FinishedSetExactEditTarget(
-                                                        draft = draft,
-                                                        setIndex = setIdx,
-                                                        isLoadField = false,
-                                                        currentValue = repVal,
-                                                        unitLabel = unitLabel
-                                                    )
-                                                }
-                                            ) {
+                                        if (stackHistoryRow) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                 Text(
-                                                    text = "$repVal $unitLabel",
-                                                    color = GymTextPrimary,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 12.sp,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    text = "Serie ${setIdx + 1}",
+                                                    color = GymOrange,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 11.sp
                                                 )
-                                            }
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = GymSurfaceElevated,
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .clickable {
-                                                        val cur = repVal.toIntOrNull() ?: 10
-                                                        draft.reps[setIdx] = (cur + 1).toString()
-                                                    }
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text("+", color = GymTextPrimary, fontWeight = FontWeight.ExtraBold)
-                                                }
-                                            }
-                                        }
-
-                                        // Weight (kg) Stepper (if weighted exercise)
-                                        if (isWeighted) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Surface(
-                                                    shape = CircleShape,
-                                                    color = GymSurfaceElevated,
-                                                    modifier = Modifier
-                                                        .size(26.dp)
-                                                        .clickable {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    HistorySetStepperPill(
+                                                        displayText = "$repVal $unitLabel",
+                                                        valueColor = GymTextPrimary,
+                                                        onMinus = {
+                                                            val cur = repVal.toIntOrNull() ?: 10
+                                                            draft.reps[setIdx] = (cur - 1).coerceAtLeast(1).toString()
+                                                        },
+                                                        onPlus = {
+                                                            val cur = repVal.toIntOrNull() ?: 10
+                                                            draft.reps[setIdx] = (cur + 1).toString()
+                                                        },
+                                                        onTapCenter = {
+                                                            exactEditTarget = FinishedSetExactEditTarget(
+                                                                draft = draft,
+                                                                setIndex = setIdx,
+                                                                isLoadField = false,
+                                                                currentValue = repVal,
+                                                                unitLabel = unitLabel
+                                                            )
+                                                        },
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    HistorySetStepperPill(
+                                                        displayText = "$loadVal kg",
+                                                        valueColor = GymOrange,
+                                                        onMinus = {
                                                             val cur = loadVal.toFloatOrNull() ?: 20f
                                                             draft.loads[setIdx] = formatWeightHistoryClean(cur - 2.5f)
-                                                        }
-                                                ) {
-                                                    Box(contentAlignment = Alignment.Center) {
-                                                        Text("-", color = GymTextPrimary, fontWeight = FontWeight.ExtraBold)
-                                                    }
+                                                        },
+                                                        onPlus = {
+                                                            val cur = loadVal.toFloatOrNull() ?: 20f
+                                                            draft.loads[setIdx] = formatWeightHistoryClean(cur + 2.5f)
+                                                        },
+                                                        onTapCenter = {
+                                                            exactEditTarget = FinishedSetExactEditTarget(
+                                                                draft = draft,
+                                                                setIndex = setIdx,
+                                                                isLoadField = true,
+                                                                currentValue = loadVal,
+                                                                unitLabel = "kg"
+                                                            )
+                                                        },
+                                                        modifier = Modifier.weight(1f)
+                                                    )
                                                 }
-                                                Surface(
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    color = GymSurfaceElevated,
-                                                    modifier = Modifier.clickable {
+                                            }
+                                        } else {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = "S${setIdx + 1}",
+                                                    color = GymOrange,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 12.sp,
+                                                    modifier = Modifier.width(26.dp)
+                                                )
+                                                HistorySetStepperPill(
+                                                    displayText = "$repVal $unitLabel",
+                                                    valueColor = GymTextPrimary,
+                                                    onMinus = {
+                                                        val cur = repVal.toIntOrNull() ?: 10
+                                                        draft.reps[setIdx] = (cur - 1).coerceAtLeast(1).toString()
+                                                    },
+                                                    onPlus = {
+                                                        val cur = repVal.toIntOrNull() ?: 10
+                                                        draft.reps[setIdx] = (cur + 1).toString()
+                                                    },
+                                                    onTapCenter = {
                                                         exactEditTarget = FinishedSetExactEditTarget(
                                                             draft = draft,
                                                             setIndex = setIdx,
-                                                            isLoadField = true,
-                                                            currentValue = loadVal,
-                                                            unitLabel = "kg"
+                                                            isLoadField = false,
+                                                            currentValue = repVal,
+                                                            unitLabel = unitLabel
                                                         )
-                                                    }
-                                                ) {
-                                                    Text(
-                                                        text = "$loadVal kg",
-                                                        color = GymOrange,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontSize = 12.sp,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                    )
-                                                }
-                                                Surface(
-                                                    shape = CircleShape,
-                                                    color = GymSurfaceElevated,
-                                                    modifier = Modifier
-                                                        .size(26.dp)
-                                                        .clickable {
+                                                    },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (isWeighted) {
+                                                    HistorySetStepperPill(
+                                                        displayText = "$loadVal kg",
+                                                        valueColor = GymOrange,
+                                                        onMinus = {
+                                                            val cur = loadVal.toFloatOrNull() ?: 20f
+                                                            draft.loads[setIdx] = formatWeightHistoryClean(cur - 2.5f)
+                                                        },
+                                                        onPlus = {
                                                             val cur = loadVal.toFloatOrNull() ?: 20f
                                                             draft.loads[setIdx] = formatWeightHistoryClean(cur + 2.5f)
-                                                        }
-                                                ) {
-                                                    Box(contentAlignment = Alignment.Center) {
-                                                        Text("+", color = GymTextPrimary, fontWeight = FontWeight.ExtraBold)
-                                                    }
+                                                        },
+                                                        onTapCenter = {
+                                                            exactEditTarget = FinishedSetExactEditTarget(
+                                                                draft = draft,
+                                                                setIndex = setIdx,
+                                                                isLoadField = true,
+                                                                currentValue = loadVal,
+                                                                unitLabel = "kg"
+                                                            )
+                                                        },
+                                                        modifier = Modifier.weight(1f)
+                                                    )
                                                 }
                                             }
                                         }
@@ -1633,6 +1732,8 @@ private data class WorkoutBarBucket(
 
 @Composable
 private fun WorkoutHistoryBarChartCard(finishedWorkouts: List<FinishedWorkoutDayEntity>) {
+    val adaptive = LocalGymAdaptive.current
+    val chartBarTrackHeight = (adaptive.screenHeightDp * 0.14f).coerceIn(92f, 120f).dp
     var periodMode by remember { mutableIntStateOf(0) } // 0: Últimos 7 días, 1: Últimas 8 semanas
     var metricMode by remember { mutableIntStateOf(0) } // 0: Días/Sesiones, 1: Series, 2: Volumen kg, 3: Minutos
 
@@ -1875,7 +1976,7 @@ private fun WorkoutHistoryBarChartCard(finishedWorkouts: List<FinishedWorkoutDay
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(0.74f)
-                                        .height(116.dp)
+                                        .height(chartBarTrackHeight)
                                         .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
                                         .background(GymCardBg.copy(alpha = 0.65f))
                                         .let { m ->
@@ -1968,11 +2069,13 @@ private fun WorkoutHistoryBarChartCard(finishedWorkouts: List<FinishedWorkoutDay
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MyBodyScreen(
     viewModel: GymWpViewModel,
     onNavigateToSettings: () -> Unit = {}
 ) {
+    val adaptive = LocalGymAdaptive.current
     val profile by viewModel.userProfile.collectAsState()
     val measurements by viewModel.bodyMeasurements.collectAsState()
     var showAddMeasurementModal by remember { mutableStateOf(false) }
@@ -2044,8 +2147,8 @@ fun MyBodyScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(GymDarkBg)
-            .padding(horizontal = 14.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp),
+            .padding(horizontal = adaptive.screenHorizontalPadding),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // 1. Header "Mi Cuerpo" (exclusivamente biométrico)
@@ -2057,9 +2160,9 @@ fun MyBodyScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
                                 text = "Mi Cuerpo",
@@ -2077,7 +2180,9 @@ fun MyBodyScreen(
                                     text = "Perfil: ${profile?.name ?: "Usuario"}",
                                     color = GymTextPrimary,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -2204,10 +2309,10 @@ fun MyBodyScreen(
                     modifier = Modifier.padding(15.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = "Escala IMC y Peso Saludable",
@@ -2248,14 +2353,36 @@ fun MyBodyScreen(
                         Box(modifier = Modifier.weight(6.0f).fillMaxHeight().background(Color(0xFFEF5350)))
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("<18.5 Bajo", color = GymAccentCyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        Text("18.5–24.9 Normal", color = FatigueGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        Text("25–29.9 Sobrepeso", color = Color(0xFFFFB300), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        Text("30+ Obesidad", color = Color(0xFFEF5350), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    if (adaptive.isCompactWidth) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("<18.5 Bajo", color = GymAccentCyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Text("18.5–24.9 Normal", color = FatigueGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("25–29.9 Sobrepeso", color = Color(0xFFFFB300), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Text("30+ Obesidad", color = Color(0xFFEF5350), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("<18.5 Bajo", color = GymAccentCyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text("18.5–24.9 Normal", color = FatigueGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text("25–29.9 Sobrepeso", color = Color(0xFFFFB300), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text("30+ Obesidad", color = Color(0xFFEF5350), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
 
                     HorizontalDivider(color = GymSurfaceElevated)
@@ -2299,9 +2426,10 @@ fun MyBodyScreen(
 
                     // Lean Mass vs Fat Mass Stacked Bar
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
                                 text = "Masa Magra: ${"%.1f".format(leanMassKg)} kg (${(leanRatio * 100f).roundToInt()}%)",
@@ -2372,15 +2500,37 @@ fun MyBodyScreen(
                         )
                     }
 
-                    // 4 Secondary Bioimpedance Pills
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        StatMiniCard("Músculo", "${"%.1f".format(musclePct)}%", Modifier.weight(1f))
-                        StatMiniCard("Agua Corp.", "${"%.1f".format(waterPct)}%", Modifier.weight(1f))
-                        StatMiniCard("Masa Ósea", "${"%.1f".format(boneKg)} kg", Modifier.weight(1f))
-                        StatMiniCard("Visceral", "Niv. $visceralFat", Modifier.weight(1f))
+                    // 4 Secondary Bioimpedance Pills (2x2 grid on compact screens so values never wrap onto 2 lines)
+                    if (adaptive.isCompactWidth) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                StatMiniCard("Músculo", "${"%.1f".format(musclePct)}%", Modifier.weight(1f))
+                                StatMiniCard("Agua Corp.", "${"%.1f".format(waterPct)}%", Modifier.weight(1f))
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                StatMiniCard("Masa Ósea", "${"%.1f".format(boneKg)} kg", Modifier.weight(1f))
+                                StatMiniCard("Visceral", "Niv. $visceralFat", Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            StatMiniCard("Músculo", "${"%.1f".format(musclePct)}%", Modifier.weight(1f))
+                            StatMiniCard("Agua Corp.", "${"%.1f".format(waterPct)}%", Modifier.weight(1f))
+                            StatMiniCard("Masa Ósea", "${"%.1f".format(boneKg)} kg", Modifier.weight(1f))
+                            StatMiniCard("Visceral", "Niv. $visceralFat", Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -2512,13 +2662,18 @@ fun MyBodyScreen(
                                 text = "Meta: ${nutrition.goalLabel}",
                                 color = GymTextPrimary,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 6.dp)
                             )
                             Text(
                                 text = "${nutrition.targetKcal} kcal/día",
                                 color = GymOrange,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 13.sp
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                         Text(
@@ -2731,6 +2886,7 @@ private fun BiometricHighlightCard(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val adaptive = LocalGymAdaptive.current
     Card(
         colors = CardDefaults.cardColors(containerColor = GymCardBg),
         shape = RoundedCornerShape(16.dp),
@@ -2739,7 +2895,10 @@ private fun BiometricHighlightCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
+                .padding(
+                    horizontal = if (adaptive.isCompactWidth) 10.dp else 12.dp,
+                    vertical = if (adaptive.isCompactWidth) 10.dp else 11.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
@@ -2753,9 +2912,10 @@ private fun BiometricHighlightCard(
             Text(
                 text = mainValue,
                 color = GymTextPrimary,
-                fontSize = 20.sp,
+                fontSize = if (adaptive.isCompactWidth) 18.sp else 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subValue,
@@ -2933,163 +3093,267 @@ fun AddBodyMeasurementDialog(
     var sfThigh by remember { mutableStateOf(fmtNonZero(previousMeasurement?.skinfoldThighMm)) }
     var navyFeedback by remember { mutableStateOf<String?>(null) }
 
+    val adaptive = LocalGymAdaptive.current
     val parseF: (String, Float) -> Float = { s, fallback -> s.replace(',', '.').toFloatOrNull() ?: fallback }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.90f),
+                .responsiveDialogContainer(maxWidth = 560.dp)
+                .fillMaxHeight(),
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("Nuevo Registro Antropométrico", color = GymOrange, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-
-                Text("1. Peso y Composición Corporal", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = weight,
-                        onValueChange = { weight = it },
-                        label = { Text("Peso (kg)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = height,
-                        onValueChange = { height = it },
-                        label = { Text("Altura (cm)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = bf,
-                        onValueChange = { bf = it },
-                        label = { Text("% Grasa") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = muscle,
-                        onValueChange = { muscle = it },
-                        label = { Text("% Músculo") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = water,
-                        onValueChange = { water = it },
-                        label = { Text("% Agua") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = boneMass,
-                        onValueChange = { boneMass = it },
-                        label = { Text("Masa Ósea (kg)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = visceralFat,
-                        onValueChange = { visceralFat = it },
-                        label = { Text("Grasa Visceral") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(Modifier.height(4.dp))
-                Text("2. Circunferencias Corporales (cm)", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = chest, onValueChange = { chest = it }, label = { Text("Pecho") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = shoulders, onValueChange = { shoulders = it }, label = { Text("Hombros") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = neck, onValueChange = { neck = it }, label = { Text("Cuello") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = waist, onValueChange = { waist = it }, label = { Text("Cintura") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = abdomen, onValueChange = { abdomen = it }, label = { Text("Abdomen") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = hip, onValueChange = { hip = it }, label = { Text("Cadera") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                }
-
-                // 1-Tap U.S. Navy Tape Body Fat Calculator
-                OutlinedButton(
-                    onClick = {
-                        val calc = BodyMetricsCalculator.calculateNavyBodyFat(
-                            gender = gender,
-                            heightCm = parseF(height, initialHeight),
-                            neckCm = parseF(neck, 0f),
-                            waistCm = parseF(waist, 0f),
-                            hipCm = parseF(hip, 0f)
-                        )
-                        if (calc != null) {
-                            bf = "%.1f".format(Locale.US, calc)
-                            navyFeedback = "% Grasa calculado con cinta (Marina EE.UU.): ${"%.1f".format(calc)}%"
-                        } else {
-                            navyFeedback = if (gender == 0) {
-                                "Ingresa Altura, Cuello y Cintura en cm para calcular."
-                            } else {
-                                "Ingresa Altura, Cuello, Cintura y Cadera en cm para calcular."
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Straighten, contentDescription = null, tint = GymAccentCyan, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Calcular % Grasa con Cinta (Marina EE.UU.)",
-                        color = GymAccentCyan,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
-                navyFeedback?.let { msg ->
-                    Text(msg, color = GymOrange, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = biceps, onValueChange = { biceps = it }, label = { Text("Bíceps") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = forearm, onValueChange = { forearm = it }, label = { Text("Antebrazo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = thigh, onValueChange = { thigh = it }, label = { Text("Muslo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = calf, onValueChange = { calf = it }, label = { Text("Gemelo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                }
-
-                Spacer(Modifier.height(4.dp))
-                Text("3. Pliegues Cutáneos (mm)", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = sfChest, onValueChange = { sfChest = it }, label = { Text("Pectoral") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = sfAbdominal, onValueChange = { sfAbdominal = it }, label = { Text("Abdominal") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = sfThigh, onValueChange = { sfThigh = it }, label = { Text("Muslo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = sfTriceps, onValueChange = { sfTriceps = it }, label = { Text("Tríceps") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = sfSubscapular, onValueChange = { sfSubscapular = it }, label = { Text("Subescap.") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = sfSuprailiac, onValueChange = { sfSuprailiac = it }, label = { Text("Suprailiaco") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                }
-
-                Spacer(Modifier.height(10.dp))
+            Column(modifier = Modifier.fillMaxSize()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(GymSurfaceElevated)
+                        .padding(horizontal = adaptive.cardPadding, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Nuevo Registro Antropométrico",
+                        color = GymOrange,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (adaptive.isCompactWidth) 15.sp else 17.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = GymTextPrimary)
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = adaptive.cardPadding, vertical = 10.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("1. Peso y Composición Corporal", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = weight,
+                            onValueChange = { weight = it },
+                            label = { Text("Peso (kg)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = height,
+                            onValueChange = { height = it },
+                            label = { Text("Altura (cm)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (adaptive.isCompactWidth) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = bf,
+                                onValueChange = { bf = it },
+                                label = { Text("% Grasa") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = muscle,
+                                onValueChange = { muscle = it },
+                                label = { Text("% Músculo") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = water,
+                                onValueChange = { water = it },
+                                label = { Text("% Agua") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = boneMass,
+                                onValueChange = { boneMass = it },
+                                label = { Text("Masa Ósea (kg)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        OutlinedTextField(
+                            value = visceralFat,
+                            onValueChange = { visceralFat = it },
+                            label = { Text("Grasa Visceral (1-30)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = bf,
+                                onValueChange = { bf = it },
+                                label = { Text("% Grasa") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = muscle,
+                                onValueChange = { muscle = it },
+                                label = { Text("% Músculo") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = water,
+                                onValueChange = { water = it },
+                                label = { Text("% Agua") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = boneMass,
+                                onValueChange = { boneMass = it },
+                                label = { Text("Masa Ósea (kg)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = visceralFat,
+                                onValueChange = { visceralFat = it },
+                                label = { Text("Grasa Visceral") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+                    Text("2. Circunferencias Corporales (cm)", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (adaptive.isCompactWidth) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = chest, onValueChange = { chest = it }, label = { Text("Pecho") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = shoulders, onValueChange = { shoulders = it }, label = { Text("Hombros") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = neck, onValueChange = { neck = it }, label = { Text("Cuello") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = waist, onValueChange = { waist = it }, label = { Text("Cintura") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = abdomen, onValueChange = { abdomen = it }, label = { Text("Abdomen") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = hip, onValueChange = { hip = it }, label = { Text("Cadera") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = chest, onValueChange = { chest = it }, label = { Text("Pecho") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = shoulders, onValueChange = { shoulders = it }, label = { Text("Hombros") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = neck, onValueChange = { neck = it }, label = { Text("Cuello") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = waist, onValueChange = { waist = it }, label = { Text("Cintura") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = abdomen, onValueChange = { abdomen = it }, label = { Text("Abdomen") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = hip, onValueChange = { hip = it }, label = { Text("Cadera") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                    }
+
+                    // 1-Tap U.S. Navy Tape Body Fat Calculator
+                    OutlinedButton(
+                        onClick = {
+                            val calc = BodyMetricsCalculator.calculateNavyBodyFat(
+                                gender = gender,
+                                heightCm = parseF(height, initialHeight),
+                                neckCm = parseF(neck, 0f),
+                                waistCm = parseF(waist, 0f),
+                                hipCm = parseF(hip, 0f)
+                            )
+                            if (calc != null) {
+                                bf = "%.1f".format(Locale.US, calc)
+                                navyFeedback = "% Grasa calculado con cinta (Marina EE.UU.): ${"%.1f".format(calc)}%"
+                            } else {
+                                navyFeedback = if (gender == 0) {
+                                    "Ingresa Altura, Cuello y Cintura en cm para calcular."
+                                } else {
+                                    "Ingresa Altura, Cuello, Cintura y Cadera en cm para calcular."
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Straighten, contentDescription = null, tint = GymAccentCyan, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Calcular % Grasa con Cinta (Marina EE.UU.)",
+                            color = GymAccentCyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                    navyFeedback?.let { msg ->
+                        Text(msg, color = GymOrange, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = biceps, onValueChange = { biceps = it }, label = { Text("Bíceps") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = forearm, onValueChange = { forearm = it }, label = { Text("Antebrazo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = thigh, onValueChange = { thigh = it }, label = { Text("Muslo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = calf, onValueChange = { calf = it }, label = { Text("Gemelo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+                    Text("3. Pliegues Cutáneos (mm)", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (adaptive.isCompactWidth) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = sfChest, onValueChange = { sfChest = it }, label = { Text("Pectoral") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = sfAbdominal, onValueChange = { sfAbdominal = it }, label = { Text("Abdominal") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = sfThigh, onValueChange = { sfThigh = it }, label = { Text("Muslo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = sfTriceps, onValueChange = { sfTriceps = it }, label = { Text("Tríceps") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = sfSubscapular, onValueChange = { sfSubscapular = it }, label = { Text("Subescapular") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = sfSuprailiac, onValueChange = { sfSuprailiac = it }, label = { Text("Suprailiaco") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = sfChest, onValueChange = { sfChest = it }, label = { Text("Pectoral") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = sfAbdominal, onValueChange = { sfAbdominal = it }, label = { Text("Abdominal") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = sfThigh, onValueChange = { sfThigh = it }, label = { Text("Muslo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = sfTriceps, onValueChange = { sfTriceps = it }, label = { Text("Tríceps") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = sfSubscapular, onValueChange = { sfSubscapular = it }, label = { Text("Subescap.") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = sfSuprailiac, onValueChange = { sfSuprailiac = it }, label = { Text("Suprailiaco") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(GymSurfaceElevated)
+                        .padding(horizontal = adaptive.cardPadding, vertical = 10.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) { Text("Cancelar", color = GymTextSecondary) }
@@ -3140,6 +3404,7 @@ fun AddBodyMeasurementDialog(
 
 @Composable
 fun SettingsScreen(viewModel: GymWpViewModel) {
+    val adaptive = LocalGymAdaptive.current
     val profile by viewModel.userProfile.collectAsState()
     val allUsers by viewModel.allUsers.collectAsState()
     var showUserSwitcherModal by remember { mutableStateOf(false) }
@@ -3154,8 +3419,8 @@ fun SettingsScreen(viewModel: GymWpViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(GymDarkBg)
-            .padding(horizontal = 14.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp),
+            .padding(horizontal = adaptive.screenHorizontalPadding),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -3231,21 +3496,34 @@ fun SettingsScreen(viewModel: GymWpViewModel) {
                             colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("Cambiar Usuario (${allUsers.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "Cambiar Usuario (${allUsers.size})",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         OutlinedButton(
                             onClick = { showEditPreferencesModal = true },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Default.Edit, contentDescription = null, tint = GymOrange, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("Editar Perfil", color = GymOrange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "Editar Perfil",
+                                color = GymOrange,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -3401,27 +3679,32 @@ fun SettingsScreen(viewModel: GymWpViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditProfilePreferencesDialog(
     initialProfile: UserProfileEntity,
     onDismiss: () -> Unit,
     onSave: (UserProfileEntity) -> Unit
 ) {
+    val adaptive = LocalGymAdaptive.current
     var name by remember(initialProfile.id) { mutableStateOf(initialProfile.name) }
     var goal by remember(initialProfile.id) { mutableIntStateOf(initialProfile.goal) }
     var level by remember(initialProfile.id) { mutableIntStateOf(initialProfile.experienceLevel) }
     var place by remember(initialProfile.id) { mutableIntStateOf(initialProfile.trainingPlace) }
     var daysPerWeek by remember(initialProfile.id) { mutableIntStateOf(initialProfile.daysPerWeek.coerceIn(2, 6)) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = GymCardBg,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.responsiveDialogContainer(maxWidth = 520.dp)
         ) {
             Column(
                 modifier = Modifier
-                    .padding(18.dp)
+                    .padding(adaptive.cardPadding)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -3460,7 +3743,10 @@ private fun EditProfilePreferencesDialog(
                 }
 
                 Text("Nivel de Experiencia:", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     listOf("Principiante", "Intermedio", "Avanzado").forEachIndexed { idx, label ->
                         FilterChip(
                             selected = level == idx,
@@ -3471,7 +3757,10 @@ private fun EditProfilePreferencesDialog(
                 }
 
                 Text("Equipamiento Habitual:", color = GymTextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     listOf("Gimnasio", "En Casa", "Peso Corporal").forEachIndexed { idx, label ->
                         FilterChip(
                             selected = place == idx,
@@ -3691,7 +3980,9 @@ private fun WorkoutReminderCard(viewModel: GymWpViewModel) {
                                             text = String.format(Locale.getDefault(), "%02d:00", hr),
                                             color = if (isSelected) GymOnPrimary else GymTextSecondary,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -3709,9 +4000,9 @@ private fun WorkoutReminderCard(viewModel: GymWpViewModel) {
                                 },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(vertical = 6.dp)
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                             ) {
-                                Text("-1 hora", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("-1 hora", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -3720,9 +4011,9 @@ private fun WorkoutReminderCard(viewModel: GymWpViewModel) {
                                 },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(vertical = 6.dp)
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                             ) {
-                                Text("+1 hora", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("+1 hora", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -3731,9 +4022,9 @@ private fun WorkoutReminderCard(viewModel: GymWpViewModel) {
                                 },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(vertical = 6.dp)
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                             ) {
-                                Text("+15 min", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("+15 min", color = GymTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -3778,9 +4069,8 @@ private fun WorkoutReminderCard(viewModel: GymWpViewModel) {
                 shape = RoundedCornerShape(22.dp),
                 color = GymCardBg,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.84f)
-                    .padding(horizontal = 14.dp)
+                    .responsiveDialogContainer(maxWidth = 540.dp)
+                    .fillMaxHeight()
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
