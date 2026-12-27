@@ -80,7 +80,7 @@ android {
 }
 
 dependencies {
-    val roomVersion = "2.6.1"
+    val roomVersion = "2.8.5"
     val lifecycleVersion = "2.8.7"
 
     implementation("androidx.core:core-ktx:1.15.0")
