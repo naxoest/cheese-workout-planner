@@ -981,30 +981,6 @@ fun HomeWorkoutsScreen(
                                             }
                                         }
                                     }
-                                    if (isCollapsed) {
-                                        Text(
-                                            text = "Abrir ▾",
-                                            color = GymOrange,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                }
-                            } else if (isCollapsed) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { expandedDayIds.add(day.id) }
-                                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Abrir entrenamiento ▾",
-                                        color = GymOrange,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
                                 }
                             }
 
