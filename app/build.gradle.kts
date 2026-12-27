@@ -91,7 +91,7 @@ dependencies {
     implementation("io.coil-kt:coil-gif:2.7.0")
 
     // Gson for reading seeded exercises_es.json
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("com.google.code.gson:gson:2.15.0")
 
     // Unit & Compose UI Testing
     testImplementation("junit:junit:4.13.2")
