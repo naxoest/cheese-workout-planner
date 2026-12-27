@@ -1,51 +1,51 @@
 # Cheese WP
 
-Cheese WP es una aplicación para Android pensada para organizar, seguir y mejorar tus entrenamientos en el gimnasio o en casa. Te acompaña antes, durante y después de cada sesión para que siempre sepas qué te toca entrenar, cuánto peso levantaste la última vez y cómo va tu progreso.
+Cheese WP is an Android app designed to organize, track, and improve your workouts at the gym or at home. It guides you before, during, and after every session so you always know what to train, how much weight you lifted last time, and how your progress is going.
 
-## Descarga e Instalación
+## Download & Installation
 
-- **[Descargar v1.apk](./v1.apk)**: Entra a `v1.apk` desde tu teléfono, toca en **Download raw file** (o **View raw**) e instala la aplicación.
-- **Actualizaciones sin perder tus datos**: Cuando haya una versión nueva disponible, la propia aplicación te avisará para actualizarla con un toque manteniendo intactas tus rutinas y tu historial.
+- **[Download v1.apk](./v1.apk)**: Open `v1.apk` from your phone, tap **Download raw file** (or **View raw**), and install the app.
+- **Updates without losing your data**: When a new version is available, the app will notify you so you can update with a single tap while keeping your routines and history intact.
 
 ---
 
-## Cómo funciona la aplicación
+## How the App Works
 
-### 1. Entrenar: Tus rutinas y días de la semana
-En la pestaña **Entrenar** organizas tu rutina activa y todos los días que la componen (por ejemplo: Día 1 Pecho y Tríceps, Día 2 Espalda y Bíceps, Día 3 Piernas):
-- **Días minimizados al iniciar**: Al entrar a la interfaz de entrenamiento, todos los días se muestran cerrados de forma ordenada para que abras únicamente el día que quieras revisar o entrenar.
-- **Ordenar manteniendo presionado**: Para cambiar el orden de los ejercicios dentro de un día, simplemente mantén presionado un ejercicio y arrástralo al lugar que prefieras.
-- **Programación por días de la semana**: A cada día de tu rutina puedes asignarle qué días de la semana piensas realizarlo (de lunes a domingo). Si hoy coincide con uno de tus días programados, la aplicación lo destaca automáticamente con la etiqueta **Hoy**.
-- **Avisos automáticos en tu teléfono**: Si tienes un entrenamiento programado para hoy, el teléfono te mostrará una notificación con sonido en la barra superior recordándote qué te toca entrenar, sin necesidad de abrir la aplicación.
-- **Exportar, compartir e importar en archivo (.json)**: Puedes guardar o compartir tu rutina completa directamente como archivo `.json` (con todos sus días, horarios, ejercicios, series, pesos y ejercicios alternativos) para enviarla por WhatsApp, correo o guardarla e importarla fácilmente seleccionando el archivo.
-- **Ejercicios parche (alternativos)**: Si una máquina suele estar ocupada en tu gimnasio, puedes dejar configurados ejercicios secundarios o terciarios de reemplazo dentro de tu rutina.
+### 1. Workout: Your Routines and Days of the Week
+In the **Workout** tab, you organize your active routine and all the days that make it up (for example: Day 1 Chest & Triceps, Day 2 Back & Biceps, Day 3 Legs):
+- **Collapsed days on startup**: When you open the workout screen, all days start neatly collapsed so you only expand the day you want to review or train.
+- **Long-press to reorder**: To change the order of exercises within a day, simply press and hold an exercise and drag it wherever you like.
+- **Weekly scheduling**: For each day of your routine, you can assign which days of the week you plan to do it (Monday through Sunday). If today matches one of your scheduled days, the app automatically highlights it with a **Today** badge.
+- **Automatic phone reminders**: If you have a workout scheduled for today, your phone will display a notification with sound in the top bar reminding you what's on your schedule—no need to open the app.
+- **Export, share, and import as a file (.json)**: Save or share your complete routine directly as a `.json` file (including all days, schedules, exercises, sets, weights, and backup exercises) to send via WhatsApp or email, or keep it and easily import it by selecting the file.
+- **Backup (alternative) exercises**: If a machine is frequently taken at your gym, you can configure secondary or tertiary replacement exercises right inside your routine.
 
-### 2. Asistente de entrenamiento en vivo (con autoguardado)
-Cuando tocas **Iniciar Entrenamiento** en un día de tu rutina, se abre el asistente interactivo que te guía paso a paso:
-- **Autoguardado continuo de la sesión**: Mientras no finalices tu entrenamiento, la aplicación guarda automáticamente cada serie marcada, peso, repetición y tiempo transcurrido. Si sales de la aplicación por un rato o usas otras aplicaciones, al volver encontrarás tu entrenamiento abierto exactamente donde lo dejaste.
-- **Registro de series y pesos**: Anota las repeticiones y el peso de cada serie. Con el botón de replicar puedes copiar el peso y las repeticiones de la primera serie al resto con un solo toque.
-- **Sugerencias de progreso**: La aplicación revisa cuánto levantaste en tu sesión anterior y te sugiere cuándo mantener o subir el peso.
-- **Cambio rápido a ejercicio parche**: Si llegas a una máquina y está ocupada, puedes cambiar con un toque a tu ejercicio alternativo configurado sin desordenar tu rutina titular.
-- **Cronómetro de descanso con alerta y sonido**: Al terminar una serie se inicia el tiempo de descanso y te avisa con tu sonido elegido, vibración y notificación en pantalla aunque bloquees el teléfono o salgas de la aplicación.
+### 2. Live Workout Assistant (with Auto-Save)
+When you tap **Start Workout** on a routine day, the interactive assistant opens to guide you step by step:
+- **Continuous session auto-save**: Until you finish your workout, the app automatically saves every checked set, weight, rep count, and elapsed time. If you leave the app for a bit or switch to other apps, your workout will be right where you left it when you return.
+- **Set and weight logging**: Log the reps and weight for each set. With the replicate button, you can copy the weight and reps from the first set to the rest with a single tap.
+- **Progress suggestions**: The app checks how much you lifted in your previous session and suggests when to maintain or increase the weight.
+- **Quick switch to a backup exercise**: If you get to a machine and it's occupied, you can switch to your configured alternative exercise with one tap without messing up your main routine.
+- **Rest timer with alerts and sound**: After finishing a set, the rest timer starts and alerts you with your chosen sound, vibration, and on-screen notification—even if you lock your phone or leave the app.
 
-### 3. Planes prediseñados
-En la pestaña **Planes** encontrarás decenas de rutinas listas para usar según tu objetivo (ganar masa muscular, perder peso, ganar fuerza o entrenar en casa), además de un asistente que te arma un plan a medida según tu experiencia y los días que quieras entrenar por semana.
+### 3. Pre-Built Plans
+In the **Plans** tab, you'll find dozens of ready-to-use routines tailored to your goal (build muscle, lose weight, gain strength, or work out at home), plus a wizard that builds a custom plan based on your experience level and how many days per week you want to train.
 
-### 4. Mapa de fatiga muscular
-En la pestaña **Fatiga** verás un esquema del cuerpo humano de frente y de espalda que se ilumina según los músculos que trabajaste recientemente. Así puedes saber de un vistazo qué zonas siguen cansadas y cuáles ya están recuperadas para volver a entrenar.
+### 4. Muscle Fatigue Map
+In the **Fatigue** tab, you'll see a front and back diagram of the human body that highlights the muscles you've trained recently. At a glance, you can tell which areas are still fatigued and which ones are recovered and ready to train again.
 
-### 5. Catálogo de ejercicios, estadísticas y edición de historial
-En la pestaña **Ejercicios** tienes dos secciones:
-- **Catálogo**: Más de 350 ejercicios explicados paso a paso con animaciones. Incluye un buscador que funciona con o sin tildes y la opción de crear tus propios ejercicios o máquinas de tu gimnasio agregando una foto desde la cámara o la galería.
-- **Estadísticas e Historial Editable**: Muestra un gráfico con tu constancia semanal (días entrenados, series, peso total movido y tiempo) y el historial completo de tus entrenamientos finalizados. Si finalizaste una rutina y te faltaron series por marcar, pesos por corregir o algún ejercicio por agregar, puedes tocar en **Editar Rutina** dentro del historial para actualizarla en cualquier momento.
+### 5. Exercise Catalog, Stats, and Editable History
+The **Exercises** tab includes two sections:
+- **Catalog**: Over 350 exercises explained step by step with animations. Includes an accent-insensitive search bar and the ability to create your own custom exercises or gym machines by adding a photo from your camera or gallery.
+- **Stats & Editable History**: Displays a chart of your weekly consistency (days trained, sets, total weight lifted, and time) along with the full history of your completed workouts. If you finished a session and forgot to check off sets, need to fix weights, or want to add an exercise, tap **Edit Routine** in your history to update it anytime.
 
-### 6. Mi Cuerpo
-En la pestaña **Mi Cuerpo** puedes llevar el seguimiento de tu peso, altura, índice de masa corporal (IMC), porcentaje estimado de grasa y medidas corporales (pecho, cintura, brazos, piernas, entre otras) para ver cómo evoluciona tu físico con el tiempo.
+### 6. My Body
+In the **My Body** tab, you can track your weight, height, Body Mass Index (BMI), estimated body fat percentage, and body measurements (chest, waist, arms, legs, and more) to see how your physique evolves over time.
 
-### 7. Ajustes, sonidos de notificación, perfiles y copias de seguridad
-En la pestaña **Ajustes** puedes:
-- Elegir entre **17 sonidos de notificación y fin de descanso** (campana de gimnasio, doble toque metálico, energía ascendente, pulso, fanfarria, tonos clásicos o sonido del sistema), compatibles con distintos modelos Android (Samsung, Motorola, Xiaomi y más).
-- Configurar la hora de las **notificaciones diarias de entrenamiento**.
-- Crear y cambiar entre varios **perfiles de usuario** en el mismo teléfono (cada persona mantiene sus propias rutinas y registros por separado).
-- Elegir entre **5 combinaciones de colores** para la interfaz.
-- Conectar una carpeta de **Google Drive** para guardar copias de seguridad automáticas de todo tu progreso.
+### 7. Settings, Notification Sounds, Profiles, and Backups
+In the **Settings** tab, you can:
+- Choose from **17 notification and rest-end sounds** (gym bell, double chime, rising energy, radar pulse, victory fanfare, classic tones, or system sound), compatible across Android devices (Samsung, Motorola, Xiaomi, and more).
+- Set the time for **daily workout reminder notifications**.
+- Create and switch between multiple **user profiles** on the same phone (each person keeps their own routines and logs separately).
+- Choose from **5 color themes** for the interface.
+- Connect a **Google Drive** folder to automatically back up all your progress.
