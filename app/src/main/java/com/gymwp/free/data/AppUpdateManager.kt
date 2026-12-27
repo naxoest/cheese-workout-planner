@@ -19,8 +19,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 data class RemoteVersionInfo(
-    val versionCode: Int = 212,
-    val versionName: String = "2.12.0",
+    val versionCode: Int = 213,
+    val versionName: String = "2.13.0",
     val apkUrl: String = "https://raw.githubusercontent.com/naxoest/Cheese-Workout-Planner/main/v1.apk",
     val releaseNotes: String = ""
 )
