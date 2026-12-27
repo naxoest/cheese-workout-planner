@@ -14,34 +14,34 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Pruebas Unitarias y Compilación APK
+    name: Unit Tests & APK Build
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout del repositorio
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Limpiar rutas de JDK locales de Windows para CI
+      - name: Clean local Windows JDK paths for CI
         run: |
           sed -i '/^org\.gradle\.java\.home=/d' gradle.properties
           rm -f gradle/gradle-daemon-jvm.properties
 
-      - name: Configurar JDK 21
+      - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Configurar caché de Gradle
+      - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Dar permisos de ejecución a gradlew
+      - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Ejecutar pruebas unitarias
+      - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
-      - name: Compilar APK (Release firmado si existen Secrets, o Debug)
+      - name: Build APK (signed Release if Secrets exist, otherwise Debug)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -49,25 +49,25 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "Keystore detectado en GitHub Secrets: compilando APK Release firmado..."
+            echo "Keystore found in GitHub Secrets: building signed Release APK..."
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
             ./gradlew assembleRelease --stacktrace
             cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/cheese-wp.apk"
           else
-            echo "Sin KEYSTORE_BASE64 en Secrets: compilando APK Debug..."
+            echo "No KEYSTORE_BASE64 in Secrets: building Debug APK..."
             ./gradlew assembleDebug --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/cheese-wp.apk"
           fi
 
-      - name: Subir APK como artefacto descargable
+      - name: Upload APK as downloadable artifact
         uses: actions/upload-artifact@v4
         with:
           name: cheese-wp-apk
           path: ${{ runner.temp }}/cheese-wp.apk
           retention-days: 30
 
-      - name: Publicar v1.apk actualizado en main para OTA
+      - name: Publish updated v1.apk to main for OTA
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           git checkout -- gradle.properties gradle/gradle-daemon-jvm.properties

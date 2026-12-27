@@ -1,0 +1,12 @@
+# Default code owner for the entire repository
+* @naxoest
+
+# GitHub configuration, workflows, and templates
+/.github/ @naxoest
+
+# Android application source and Gradle build configuration
+/app/ @naxoest
+/gradle/ @naxoest
+build.gradle.kts @naxoest
+settings.gradle.kts @naxoest
+version.json @naxoest
