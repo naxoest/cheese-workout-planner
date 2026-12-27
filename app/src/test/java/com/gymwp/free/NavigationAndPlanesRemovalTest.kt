@@ -53,10 +53,14 @@ class NavigationAndPlanesRemovalTest {
                 finishedDayId = 1L,
                 exerciseId = 10,
                 exerciseName = "Prensa",
-                setsCount = 3,
-                totalReps = 30,
+                muscles = "00000000000000000",
+                timestampMillis = sevenDaysAgo,
                 maxLoadKg = 80f,
-                timestampMillis = sevenDaysAgo
+                avgLoadKg = 80f,
+                totalVolumeKg = 2400f,
+                totalReps = 30,
+                setsCount = 3,
+                setsDetailText = "S1: 10x80 kg | S2: 10x80 kg | S3: 10x80 kg"
             )
         )
         val suggestion = ProgressiveOverloadAdvisor.computeSuggestion(
