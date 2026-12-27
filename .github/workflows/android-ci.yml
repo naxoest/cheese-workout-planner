@@ -63,7 +63,7 @@ jobs:
           fi
 
       - name: Upload APK as downloadable artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cheese-wp-apk
           path: ${{ runner.temp }}/cheese-wp.apk
