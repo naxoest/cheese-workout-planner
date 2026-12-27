@@ -1,15 +1,15 @@
 package com.gymwp.free
 
+import com.gymwp.free.data.FinishedExerciseEntity
 import com.gymwp.free.domain.MuscleCatalog
+import com.gymwp.free.domain.ProgressiveOverloadAdvisor
 import com.gymwp.free.ui.components.MuscleVisualCatalog
 import com.gymwp.free.ui.theme.AppThemeOption
-import com.gymwp.free.ui.theme.ChristmasThemeConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Calendar
 
 class NavigationAndPlanesRemovalTest {
 
@@ -38,12 +38,36 @@ class NavigationAndPlanesRemovalTest {
     }
 
     @Test
-    fun christmasThemeConfig_activeInDecemberAndRevertsAfterJanuarySixth() {
-        val dec24 = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 24) }
-        val jan07 = Calendar.getInstance().apply { set(2027, Calendar.JANUARY, 7) }
-
-        assertTrue(ChristmasThemeConfig.isChristmasSeason(dec24))
-        assertFalse(ChristmasThemeConfig.isChristmasSeason(jan07))
+    fun defaultThemes_hasFiveSelectableThemesWithoutChristmas() {
         assertEquals(5, AppThemeOption.selectableEntries.size)
+        assertEquals(5, AppThemeOption.entries.size)
+        assertEquals(AppThemeOption.ORANGE_RED, AppThemeOption.fromId("christmas"))
+    }
+
+    @Test
+    fun previousWeightReference_showsLastWeightWithoutForcedIncrement() {
+        val now = 1_700_000_000_000L
+        val sevenDaysAgo = now - 7L * 86_400_000L
+        val history = listOf(
+            FinishedExerciseEntity(
+                finishedDayId = 1L,
+                exerciseId = 10,
+                exerciseName = "Prensa",
+                setsCount = 3,
+                totalReps = 30,
+                maxLoadKg = 80f,
+                timestampMillis = sevenDaysAgo
+            )
+        )
+        val suggestion = ProgressiveOverloadAdvisor.computeSuggestion(
+            unitType = 0,
+            historyForExercise = history,
+            nowMillis = now
+        )
+        assertNotNull(suggestion)
+        assertEquals("Semana pasada: 80 kg", suggestion!!.summaryText)
+        assertEquals("Usar 80 kg", suggestion.buttonLabel)
+        assertEquals(80f, suggestion.suggestedLoadKg)
+        assertFalse(suggestion.summaryText.contains("Prueba"))
     }
 }
