@@ -48,6 +48,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          echo "Publishing version metadata from version.json:"
+          cat version.json
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "Keystore found in GitHub Secrets: building signed Release APK..."
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -55,7 +57,7 @@ jobs:
             ./gradlew assembleRelease --stacktrace
             cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/cheese-wp.apk"
           else
-            echo "No KEYSTORE_BASE64 in Secrets: building Debug APK..."
+            echo "::warning::KEYSTORE_BASE64 is not set in GitHub Secrets. Building Debug APK (ephemeral signature may block in-place OTA upgrades)."
             ./gradlew assembleDebug --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/cheese-wp.apk"
           fi

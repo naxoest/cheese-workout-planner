@@ -1,6 +1,6 @@
 {
-  "versionCode": 211,
-  "versionName": "2.11.0",
+  "versionCode": 212,
+  "versionName": "2.12.0",
   "apkUrl": "https://raw.githubusercontent.com/naxoest/Cheese-Workout-Planner/main/v1.apk",
-  "releaseNotes": "• Edición Especial de Navidad: nuevo diseño festivo obligatorio con paleta navideña, guirnalda animada, nieve sutil y logo con gorrito de Navidad (vuelve automáticamente a tu tema al finalizar las fiestas).\n• Nuevo selector visual de grupos musculares estilo anatómico en Ejercicios, Añadir Ejercicio y creación de ejercicios propios (manteniendo filtros de equipamiento en texto).\n• Eliminación completa de la sección Planes para una navegación más limpia y directa.\n• Optimización de memoria y rendimiento en la carga de GIFs y listas de ejercicios."
+  "releaseNotes": "• Vuelta a los 5 temas oficiales e ícono clásico de Cheese WP (sin tema navideño).\n• Corrección de márgenes seguros en diálogos para Android 15 (Moto Edge 50 Fusion y pantallas con barra de navegación).\n• Botón 'Iniciar' directo en la cabecera de cada rutina y barra de acciones arriba al desplegarla.\n• Nuevo modo minimizable para entrenamientos activos: sal a revisar ejercicios o ajustes sin pausar tu sesión ni el descanso, con barra flotante para volver en 1 toque.\n• Referencia de peso anterior limpia ('Semana pasada: X kg' / 'Anteriormente: X kg') sin forzar +2.5 kg.\n• Versión de la app visible en Entrenar y Ajustes, sincronizada automáticamente con OTA."
 }

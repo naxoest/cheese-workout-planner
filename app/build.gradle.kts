@@ -1,9 +1,23 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+// Single source of truth: read versionCode and versionName directly from root version.json
+@Suppress("UNCHECKED_CAST")
+val versionJsonFile = rootProject.file("version.json")
+@Suppress("UNCHECKED_CAST")
+val versionMeta: Map<String, Any> = if (versionJsonFile.exists()) {
+    JsonSlurper().parse(versionJsonFile) as Map<String, Any>
+} else {
+    emptyMap()
+}
+val appVersionCode = (versionMeta["versionCode"] as? Number)?.toInt() ?: 212
+val appVersionName = (versionMeta["versionName"] as? String)?.takeIf { it.isNotBlank() } ?: "2.12.0"
 
 android {
     namespace = "com.gymwp.free"
@@ -13,8 +27,8 @@ android {
         applicationId = "com.gymwp.free"
         minSdk = 24
         targetSdk = 35
-        versionCode = 211
-        versionName = "2.11.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
