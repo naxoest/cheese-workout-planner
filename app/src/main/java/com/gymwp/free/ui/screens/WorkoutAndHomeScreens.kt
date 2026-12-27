@@ -54,7 +54,7 @@ import com.gymwp.free.domain.ProgressiveOverloadAdvisor
 import com.gymwp.free.domain.WorkoutMetricsCalculator
 import com.gymwp.free.ui.GymWpViewModel
 import com.gymwp.free.ui.components.AnimatedExerciseGif
-import com.gymwp.free.ui.components.ChristmasSeasonBadge
+import com.gymwp.free.data.AppUpdateManager
 import com.gymwp.free.ui.components.ConfirmDeleteDialog
 import com.gymwp.free.ui.components.CreateOrEditCustomExerciseDialog
 import com.gymwp.free.ui.components.EmptyExerciseFilterState
@@ -162,7 +162,7 @@ fun HomeWorkoutsScreen(
             .padding(horizontal = adaptive.screenHorizontalPadding)
     ) {
         // Top Header & Quick Actions (Adaptive 2-tier on compact/zoomed phones so "Cheese WP" never wraps vertically)
-        val isChristmasSeason = remember { ChristmasThemeConfig.isChristmasSeason() }
+        val (_, installedVersionName) = remember { AppUpdateManager.getInstalledVersion(context) }
         val isLinked = !driveSyncState.linkedUri.isNullOrBlank()
 
         if (adaptive.isCompactWidth) {
@@ -190,8 +190,17 @@ fun HomeWorkoutsScreen(
                                 maxLines = 1,
                                 softWrap = false
                             )
-                            if (isChristmasSeason) {
-                                ChristmasSeasonBadge()
+                            Surface(
+                                color = GymSurfaceElevated,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "v$installedVersionName",
+                                    color = GymTextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
                             }
                         }
                         Row(
@@ -317,8 +326,17 @@ fun HomeWorkoutsScreen(
                             maxLines = 1,
                             softWrap = false
                         )
-                        if (isChristmasSeason) {
-                            ChristmasSeasonBadge()
+                        Surface(
+                            color = GymSurfaceElevated,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = "v$installedVersionName",
+                                color = GymTextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
                         }
                     }
                     Row(
@@ -835,13 +853,51 @@ fun HomeWorkoutsScreen(
 
                                 Spacer(Modifier.height(8.dp))
 
-                                Text(
-                                    text = cleanDayName,
-                                    color = GymTextPrimary,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp,
-                                    lineHeight = 22.sp
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = cleanDayName,
+                                        color = GymTextPrimary,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 18.sp,
+                                        lineHeight = 22.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Surface(
+                                        color = GymOrange,
+                                        shape = RoundedCornerShape(11.dp),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .clickable {
+                                                onStartLiveWorkout(activePlan, day, displayedExercises)
+                                            }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = "Iniciar Entrenamiento",
+                                                tint = GymOnPrimary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(3.dp))
+                                            Text(
+                                                text = "Iniciar",
+                                                color = GymOnPrimary,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 12.sp,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
+                                }
 
                                 Spacer(Modifier.height(8.dp))
 
@@ -950,9 +1006,45 @@ fun HomeWorkoutsScreen(
                                 }
                             }
 
-                            // 3. Exercises & Action Footer inside this Day (only shown when user opens the day!)
+                            // 3. Action Bar & Exercises inside this Day (only shown when user opens the day!)
                             if (!isCollapsed) {
                                 Column(Modifier.padding(12.dp)) {
+                                    // Prominent Action Bar at the TOP so the user never has to scroll past all exercises to start
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (!expandedDayIds.contains(day.id)) expandedDayIds.add(day.id)
+                                                showAddExerciseForDay = day.id
+                                            },
+                                            shape = RoundedCornerShape(13.dp),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                                        ) {
+                                            Icon(Icons.Default.AddCircleOutline, contentDescription = null, tint = GymOrange, modifier = Modifier.size(17.dp))
+                                            Spacer(Modifier.width(5.dp))
+                                            Text("Ejercicio", color = GymOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        }
+
+                                        Button(
+                                            onClick = {
+                                                onStartLiveWorkout(activePlan, day, displayedExercises)
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
+                                            shape = RoundedCornerShape(13.dp),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Iniciar Entrenamiento", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                        }
+                                    }
+
                                     if (displayedExercises.size > 1) {
                                         Row(
                                             modifier = Modifier
@@ -988,7 +1080,7 @@ fun HomeWorkoutsScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = "Este día aún no tiene ejercicios. Toca \"+ Ejercicio\" abajo para armar tu sesión.",
+                                                text = "Este día aún no tiene ejercicios. Toca \"+ Ejercicio\" arriba para armar tu sesión.",
                                                 color = GymTextSecondary,
                                                 fontSize = 12.sp
                                             )
@@ -1440,42 +1532,6 @@ fun HomeWorkoutsScreen(
                                                     }
                                                 }
                                             }
-                                        }
-                                    }
-
-                                    Spacer(Modifier.height(10.dp))
-
-                                    // 4. Prominent Action Footer (shown when day is open)
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                if (!expandedDayIds.contains(day.id)) expandedDayIds.add(day.id)
-                                                showAddExerciseForDay = day.id
-                                            },
-                                            shape = RoundedCornerShape(13.dp),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                                        ) {
-                                            Icon(Icons.Default.AddCircleOutline, contentDescription = null, tint = GymOrange, modifier = Modifier.size(17.dp))
-                                            Spacer(Modifier.width(5.dp))
-                                            Text("Ejercicio", color = GymOrange, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        }
-
-                                        Button(
-                                            onClick = {
-                                                onStartLiveWorkout(activePlan, day, displayedExercises)
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = GymOrange, contentColor = GymOnPrimary),
-                                            shape = RoundedCornerShape(13.dp),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Iniciar Entrenamiento", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                                         }
                                     }
                                 }
@@ -2027,7 +2083,7 @@ fun SmartPlanOnboardingDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -2326,7 +2382,7 @@ fun ExercisePickerModal(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             modifier = Modifier
@@ -2686,7 +2742,7 @@ fun EditWorkoutExerciseDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             shape = RoundedCornerShape(24.dp),

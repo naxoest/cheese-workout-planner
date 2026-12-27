@@ -1,9 +1,11 @@
 package com.gymwp.free.ui.theme
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -14,6 +16,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * Métricas adaptativas calculadas en tiempo real según el ancho/alto lógico en dp
@@ -88,17 +91,28 @@ fun rememberGymAdaptiveInfo(): GymAdaptiveInfo {
 }
 
 /**
- * Contenedor seguro para diálogos personalizados (`usePlatformDefaultWidth = false`):
+ * Propiedades estándar para diálogos personalizados en Android 15 (targetSdk 35) y anteriores:
+ * `decorFitsSystemWindows = false` garantiza que `WindowInsets.safeDrawing` reciba
+ * correctamente los márgenes de la barra de navegación, status bar, notch y teclado (IME)
+ * evitando que botones inferiores como "Guardar" queden tapados por la barra del sistema.
+ */
+val ResponsiveDialogProperties = DialogProperties(
+    usePlatformDefaultWidth = false,
+    decorFitsSystemWindows = false
+)
+
+/**
+ * Contenedor seguro para diálogos personalizados (`ResponsiveDialogProperties`):
  * respeta status bar, navigation bar, recortes de cámara/notch (displayCutout) y teclado (IME),
  * limitando el ancho máximo en pantallas grandes y adaptando márgenes en pantallas compactas.
  */
 fun Modifier.responsiveDialogContainer(
     maxWidth: Dp = 540.dp,
-    verticalPadding: Dp = 10.dp
+    verticalPadding: Dp = 12.dp
 ): Modifier = composed {
     val adaptive = LocalGymAdaptive.current
     this
-        .safeDrawingPadding()
+        .windowInsetsPadding(WindowInsets.safeDrawing)
         .padding(horizontal = adaptive.screenHorizontalPadding, vertical = verticalPadding)
         .widthIn(max = maxWidth)
         .fillMaxWidth()

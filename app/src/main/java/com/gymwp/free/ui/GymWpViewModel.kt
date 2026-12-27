@@ -11,7 +11,6 @@ import com.gymwp.free.domain.ProgressiveOverloadAdvisor
 import com.gymwp.free.domain.SmartWorkoutGenerator
 import com.gymwp.free.domain.WorkoutMetricsCalculator
 import com.gymwp.free.ui.theme.AppThemeOption
-import com.gymwp.free.ui.theme.ChristmasThemeConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
@@ -69,6 +68,9 @@ class GymWpViewModel(application: Application) : AndroidViewModel(application) {
         ActiveWorkoutSessionStore.loadSession(appContext, _activeUserId.value)
     )
     val activeLiveSession: StateFlow<PersistedWorkoutSession?> = _activeLiveSession.asStateFlow()
+
+    private val _isLiveSessionMinimized = MutableStateFlow(false)
+    val isLiveSessionMinimized: StateFlow<Boolean> = _isLiveSessionMinimized.asStateFlow()
 
     val userProfile: StateFlow<UserProfileEntity?> = _activeUserId
         .flatMapLatest { uid -> dao.observeUserProfile(uid) }
@@ -186,6 +188,19 @@ class GymWpViewModel(application: Application) : AndroidViewModel(application) {
         }
         ActiveWorkoutSessionStore.saveSession(appContext, session)
         _activeLiveSession.value = session
+        _isLiveSessionMinimized.value = false
+    }
+
+    fun minimizeLiveWorkout() {
+        if (_activeLiveSession.value != null) {
+            _isLiveSessionMinimized.value = true
+        }
+    }
+
+    fun resumeMinimizedLiveWorkout() {
+        if (_activeLiveSession.value != null) {
+            _isLiveSessionMinimized.value = false
+        }
     }
 
     fun saveLiveWorkoutProgress(session: PersistedWorkoutSession) {
@@ -197,6 +212,7 @@ class GymWpViewModel(application: Application) : AndroidViewModel(application) {
         val uid = _activeUserId.value
         ActiveWorkoutSessionStore.clearSession(appContext, uid)
         _activeLiveSession.value = null
+        _isLiveSessionMinimized.value = false
     }
 
     fun refreshReminderSettings(notifyTodayIfScheduled: Boolean = false) {
@@ -303,7 +319,6 @@ class GymWpViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setAppTheme(theme: AppThemeOption) {
-        if (ChristmasThemeConfig.isChristmasSeason() || theme.isSeasonalOnly) return
         _selectedTheme.value = theme
         GoogleDriveBackupManager.saveThemeForUser(appContext, _activeUserId.value, theme.id)
         viewModelScope.launch(Dispatchers.IO) {
@@ -319,6 +334,7 @@ class GymWpViewModel(application: Application) : AndroidViewModel(application) {
                 GoogleDriveBackupManager.getSavedThemeForUser(appContext, userId)
             )
             _activeLiveSession.value = ActiveWorkoutSessionStore.loadSession(appContext, userId)
+            _isLiveSessionMinimized.value = false
             ensureUserMuscleFatigueInitialized(userId)
             refreshReminderSettings(notifyTodayIfScheduled = true)
             triggerAutoDriveSync()
@@ -1057,6 +1073,7 @@ class GymWpViewModel(application: Application) : AndroidViewModel(application) {
 
             ActiveWorkoutSessionStore.clearSession(appContext, uid)
             _activeLiveSession.value = null
+            _isLiveSessionMinimized.value = false
             triggerAutoDriveSync()
 
             launch(Dispatchers.Main) {

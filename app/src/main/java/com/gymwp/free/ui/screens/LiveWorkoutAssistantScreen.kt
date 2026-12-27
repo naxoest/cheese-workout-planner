@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -246,6 +247,7 @@ fun LiveWorkoutAssistantScreen(
     dayId: Long,
     fallbackDayName: String,
     initialPersistedSession: PersistedWorkoutSession? = null,
+    onMinimizeSession: () -> Unit = {},
     onExitSession: () -> Unit
 ) {
     val context = LocalContext.current
@@ -459,6 +461,12 @@ fun LiveWorkoutAssistantScreen(
         }
     }
 
+    // Pressing Android Back minimizes the active workout without pausing it
+    BackHandler(enabled = true) {
+        saveSessionSnapshot()
+        onMinimizeSession()
+    }
+
     fun computeCurrentElapsedSeconds(): Int {
         val now = System.currentTimeMillis()
         val currentPauseDelta = if (isPaused && pauseStartedWallClockMs > 0L) {
@@ -648,15 +656,37 @@ fun LiveWorkoutAssistantScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            FilledTonalIconButton(
-                onClick = { confirmingExitSession = true },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = GymSurfaceElevated,
-                    contentColor = GymTextPrimary
-                ),
-                modifier = Modifier.size(38.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(Icons.Default.Close, contentDescription = "Cerrar sesión", modifier = Modifier.size(20.dp))
+                FilledTonalIconButton(
+                    onClick = {
+                        saveSessionSnapshot()
+                        onMinimizeSession()
+                    },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = GymOrange.copy(alpha = 0.16f),
+                        contentColor = GymOrange
+                    ),
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Icon(
+                        Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Minimizar entrenamiento sin pausar",
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                FilledTonalIconButton(
+                    onClick = { confirmingExitSession = true },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = GymSurfaceElevated,
+                        contentColor = GymTextPrimary
+                    ),
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Cerrar sesión", modifier = Modifier.size(19.dp))
+                }
             }
 
             Column(

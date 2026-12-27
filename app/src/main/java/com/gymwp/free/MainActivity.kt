@@ -12,8 +12,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,8 +29,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -33,29 +41,33 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymwp.free.data.PersistedWorkoutSession
 import com.gymwp.free.ui.GymWpViewModel
 import com.gymwp.free.ui.components.AppUpdateDialogIfNeeded
-import com.gymwp.free.ui.components.ChristmasGarlandStrip
-import com.gymwp.free.ui.components.ChristmasSnowfallOverlay
 import com.gymwp.free.ui.screens.*
-import com.gymwp.free.ui.theme.ChristmasGold
-import com.gymwp.free.ui.theme.ChristmasThemeConfig
+import com.gymwp.free.ui.theme.FatigueGreen
+import com.gymwp.free.ui.theme.FatigueYellow
 import com.gymwp.free.ui.theme.GymCardBg
 import com.gymwp.free.ui.theme.GymDarkBg
+import com.gymwp.free.ui.theme.GymOnPrimary
 import com.gymwp.free.ui.theme.GymOrange
+import com.gymwp.free.ui.theme.GymSurfaceElevated
 import com.gymwp.free.ui.theme.GymTextPrimary
 import com.gymwp.free.ui.theme.GymTextSecondary
 import com.gymwp.free.ui.theme.GymWpTheme
 import com.gymwp.free.ui.theme.LocalGymAdaptive
+import kotlinx.coroutines.delay
 
 internal enum class BottomNavTab(val label: String, val icon: ImageVector) {
     HOME("Entrenar", Icons.Default.FitnessCenter),
@@ -72,25 +84,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: GymWpViewModel = viewModel()
             val selectedTheme by vm.selectedTheme.collectAsState()
-            val isChristmasSeason = remember { ChristmasThemeConfig.isChristmasSeason() }
-            val effectiveTheme = ChristmasThemeConfig.effectiveTheme(selectedTheme)
 
-            GymWpTheme(themeOption = effectiveTheme) {
+            GymWpTheme(themeOption = selectedTheme) {
                 val context = LocalContext.current
                 val view = LocalView.current
                 val adaptive = LocalGymAdaptive.current
-                val bgArgb = GymDarkBg.toArgb()
                 val navBarArgb = GymCardBg.toArgb()
 
                 if (!view.isInEditMode) {
                     SideEffect {
                         val transparent = android.graphics.Color.TRANSPARENT
-                        val statusStyle = if (effectiveTheme.isLight) {
+                        val statusStyle = if (selectedTheme.isLight) {
                             SystemBarStyle.light(transparent, transparent)
                         } else {
                             SystemBarStyle.dark(transparent)
                         }
-                        val navStyle = if (effectiveTheme.isLight) {
+                        val navStyle = if (selectedTheme.isLight) {
                             SystemBarStyle.light(navBarArgb, navBarArgb)
                         } else {
                             SystemBarStyle.dark(navBarArgb)
@@ -134,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
                 // Live workout session persisted to disk so it stays open and auto-saved even if the user leaves the app
                 val activeLiveSession by vm.activeLiveSession.collectAsState()
+                val isLiveSessionMinimized by vm.isLiveSessionMinimized.collectAsState()
 
                 val navLabelFontSize = remember(adaptive.isCompactWidth, adaptive.fontScale) {
                     val baseSp = if (adaptive.isCompactWidth) 10f else 11f
@@ -153,7 +163,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val liveSession = activeLiveSession
-                        if (liveSession != null) {
+                        if (liveSession != null && !isLiveSessionMinimized) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -173,6 +183,9 @@ class MainActivity : ComponentActivity() {
                                         dayId = liveSession.dayId,
                                         fallbackDayName = liveSession.fallbackDayName,
                                         initialPersistedSession = liveSession,
+                                        onMinimizeSession = {
+                                            vm.minimizeLiveWorkout()
+                                        },
                                         onExitSession = {
                                             vm.clearActiveLiveSession()
                                         }
@@ -190,27 +203,16 @@ class MainActivity : ComponentActivity() {
                             Scaffold(
                                 contentWindowInsets = topAndHorizontalSafeInsets,
                                 containerColor = GymDarkBg,
-                                topBar = {
-                                    if (isChristmasSeason) {
-                                        ChristmasGarlandStrip(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(GymDarkBg)
-                                                .windowInsetsPadding(topAndHorizontalSafeInsets)
-                                                .padding(top = 2.dp)
-                                        )
-                                    }
-                                },
                                 bottomBar = {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .background(GymCardBg)
                                     ) {
-                                        if (isChristmasSeason) {
-                                            HorizontalDivider(
-                                                thickness = 1.dp,
-                                                color = ChristmasGold.copy(alpha = 0.35f)
+                                        if (liveSession != null && isLiveSessionMinimized) {
+                                            ActiveWorkoutMiniBar(
+                                                session = liveSession,
+                                                onResume = { vm.resumeMinimizedLiveWorkout() }
                                             )
                                         }
                                         NavigationBar(
@@ -242,9 +244,9 @@ class MainActivity : ComponentActivity() {
                                                         )
                                                     },
                                                     colors = NavigationBarItemDefaults.colors(
-                                                        selectedIconColor = if (isChristmasSeason) ChristmasGold else GymOrange,
-                                                        selectedTextColor = if (isChristmasSeason) ChristmasGold else GymOrange,
-                                                        indicatorColor = GymOrange.copy(alpha = if (isChristmasSeason) 0.24f else 0.16f),
+                                                        selectedIconColor = GymOrange,
+                                                        selectedTextColor = GymOrange,
+                                                        indicatorColor = GymOrange.copy(alpha = 0.16f),
                                                         unselectedIconColor = GymTextSecondary,
                                                         unselectedTextColor = GymTextSecondary
                                                     )
@@ -292,10 +294,125 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
 
-                        if (isChristmasSeason) {
-                            ChristmasSnowfallOverlay(modifier = Modifier.fillMaxSize())
-                        }
+@Composable
+private fun ActiveWorkoutMiniBar(
+    session: PersistedWorkoutSession,
+    onResume: () -> Unit
+) {
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(session.startedWallClockMs, session.isPaused, session.restEndWallClockMs) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            delay(1000L)
+        }
+    }
+
+    val currentPauseDelta = if (session.isPaused && session.pauseStartedWallClockMs > 0L) {
+        (nowMs - session.pauseStartedWallClockMs).coerceAtLeast(0L)
+    } else 0L
+    val activeMs = (nowMs - session.startedWallClockMs - session.accumulatedPausedMs - currentPauseDelta).coerceAtLeast(0L)
+    val elapsedSec = (activeMs / 1000L).toInt()
+    val elapsedText = "%02d:%02d".format(elapsedSec / 60, elapsedSec % 60)
+
+    val restRemainingSec = if (session.restEndWallClockMs > nowMs) {
+        ((session.restEndWallClockMs - nowMs + 999L) / 1000L).toInt()
+    } else 0
+
+    Surface(
+        color = GymSurfaceElevated,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .border(1.dp, GymOrange.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onResume() }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(if (session.isPaused) FatigueYellow else FatigueGreen)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = session.fallbackDayName,
+                        color = GymTextPrimary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (session.isPaused) "En pausa • $elapsedText" else "Entrenando • $elapsedText",
+                        color = if (session.isPaused) FatigueYellow else GymTextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (restRemainingSec > 0) {
+                    val restText = "%02d:%02d".format(restRemainingSec / 60, restRemainingSec % 60)
+                    Surface(
+                        color = GymOrange.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "Desc. $restText",
+                            color = GymOrange,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Surface(
+                    color = GymOrange,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Volver",
+                            color = GymOnPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowUp,
+                            contentDescription = "Volver al entrenamiento",
+                            tint = GymOnPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
                 }
             }

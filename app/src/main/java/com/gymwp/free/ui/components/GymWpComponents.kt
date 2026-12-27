@@ -302,7 +302,7 @@ fun ExerciseDetailDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             modifier = Modifier
@@ -739,7 +739,7 @@ fun CreateOrEditCustomExerciseDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             modifier = Modifier
@@ -1066,175 +1066,84 @@ fun CreateOrEditCustomExerciseDialog(
 }
 
 /**
- * Theme Selector Card & Dialog (5 Official Cheese WP Themes, locked to Christmas during holidays)
+ * Theme Selector Card (5 Official Cheese WP Themes)
  */
 @Composable
 fun AppThemeSelectorCard(viewModel: GymWpViewModel) {
     val currentTheme by viewModel.selectedTheme.collectAsState()
-    val isChristmasActive = remember { ChristmasThemeConfig.isChristmasSeason() }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = GymCardBg),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (isChristmasActive) {
-                    Modifier.border(1.dp, ChristmasGold.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
-                } else {
-                    Modifier
-                }
-            )
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (isChristmasActive) {
-                val xmas = AppThemeOption.CHRISTMAS
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.AcUnit, contentDescription = null, tint = ChristmasGold)
-                        Spacer(Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Tema Navideño Activo",
-                                color = GymTextPrimary,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                text = "Edición especial de temporada",
-                                color = ChristmasGold,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = "Tema bloqueado por temporada",
-                        tint = GymTextSecondary,
-                        modifier = Modifier.size(18.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Palette, contentDescription = null, tint = GymOrange)
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = "Tema de Cheese WP",
+                        color = GymTextPrimary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp
+                    )
+                    Text(
+                        text = "Actual: ${currentTheme.displayName}",
+                        color = GymTextSecondary,
+                        fontSize = 12.sp
                     )
                 }
+            }
 
+            AppThemeOption.selectableEntries.forEach { option ->
+                val selected = option == currentTheme
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(GymOrange.copy(alpha = 0.16f))
-                        .border(1.5.dp, ChristmasGold.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
+                        .background(if (selected) GymOrange.copy(alpha = 0.16f) else GymSurfaceElevated)
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) GymOrange else Color.Transparent,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable { viewModel.setAppTheme(option) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        // Color Swatch Preview (Bg + Primary + Secondary)
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, ChristmasGold.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
                         ) {
-                            Box(Modifier.size(16.dp, 28.dp).background(xmas.previewBg))
-                            Box(Modifier.size(16.dp, 28.dp).background(xmas.previewPrimary))
-                            Box(Modifier.size(16.dp, 28.dp).background(xmas.previewSecondary))
+                            Box(Modifier.size(16.dp, 28.dp).background(option.previewBg))
+                            Box(Modifier.size(16.dp, 28.dp).background(option.previewPrimary))
+                            Box(Modifier.size(16.dp, 28.dp).background(option.previewSecondary))
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = xmas.displayName,
+                                text = option.displayName,
                                 color = GymTextPrimary,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
                             Text(
-                                text = xmas.subtitle,
+                                text = option.subtitle,
                                 color = GymTextSecondary,
                                 fontSize = 11.sp
                             )
                         }
                     }
-                    Icon(Icons.Default.CheckCircle, contentDescription = "Activo", tint = ChristmasGold)
-                }
-
-                Text(
-                    text = "El diseño navideño está activo de forma obligatoria durante las fiestas. Cuando termine la Navidad, tus temas volverán automáticamente a la normalidad.",
-                    color = GymTextSecondary,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Palette, contentDescription = null, tint = GymOrange)
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            text = "Tema de Cheese WP",
-                            color = GymTextPrimary,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            text = "Actual: ${currentTheme.displayName}",
-                            color = GymTextSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                AppThemeOption.selectableEntries.forEach { option ->
-                    val selected = option == currentTheme
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) GymOrange.copy(alpha = 0.16f) else GymSurfaceElevated)
-                            .border(
-                                width = if (selected) 2.dp else 1.dp,
-                                color = if (selected) GymOrange else Color.Transparent,
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable { viewModel.setAppTheme(option) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            // Color Swatch Preview (Bg + Primary + Secondary)
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                            ) {
-                                Box(Modifier.size(16.dp, 28.dp).background(option.previewBg))
-                                Box(Modifier.size(16.dp, 28.dp).background(option.previewPrimary))
-                                Box(Modifier.size(16.dp, 28.dp).background(option.previewSecondary))
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = option.displayName,
-                                    color = GymTextPrimary,
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                )
-                                Text(
-                                    text = option.subtitle,
-                                    color = GymTextSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-                        if (selected) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Seleccionado", tint = GymOrange)
-                        }
+                    if (selected) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = "Seleccionado", tint = GymOrange)
                     }
                 }
             }
@@ -1249,7 +1158,7 @@ fun AppThemeSelectorDialog(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -1541,7 +1450,7 @@ fun GoogleDriveSyncDialog(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -1583,7 +1492,7 @@ fun UserSwitcherDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),

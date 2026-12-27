@@ -37,6 +37,7 @@ import com.gymwp.free.data.CatalogExercise
 import com.gymwp.free.data.FinishedExerciseEntity
 import com.gymwp.free.data.FinishedWorkoutDayEntity
 import com.gymwp.free.data.UserProfileEntity
+import com.gymwp.free.data.AppUpdateManager
 import com.gymwp.free.data.WorkoutDayScheduleCodec
 import com.gymwp.free.data.WorkoutReminderManager
 import com.gymwp.free.data.normalizeForSearch
@@ -861,7 +862,7 @@ private fun FinishedWorkoutReadOnlyDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             shape = RoundedCornerShape(22.dp),
@@ -3098,7 +3099,7 @@ fun AddBodyMeasurementDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             modifier = Modifier
@@ -3405,6 +3406,8 @@ fun AddBodyMeasurementDialog(
 @Composable
 fun SettingsScreen(viewModel: GymWpViewModel) {
     val adaptive = LocalGymAdaptive.current
+    val context = LocalContext.current
+    val (installedCode, installedName) = remember { AppUpdateManager.getInstalledVersion(context) }
     val profile by viewModel.userProfile.collectAsState()
     val allUsers by viewModel.allUsers.collectAsState()
     var showUserSwitcherModal by remember { mutableStateOf(false) }
@@ -3425,12 +3428,30 @@ fun SettingsScreen(viewModel: GymWpViewModel) {
     ) {
         item {
             Column {
-                Text(
-                    text = "Configuración",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = GymOrange
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Configuración",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = GymOrange
+                    )
+                    Surface(
+                        color = GymSurfaceElevated,
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = "v$installedName ($installedCode)",
+                            color = GymOrange,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
                 Text(
                     text = "Perfiles de usuario, preferencias de entrenamiento, temas de Cheese WP, respaldo en Google Drive y versión",
                     color = GymTextSecondary,
@@ -3695,7 +3716,7 @@ private fun EditProfilePreferencesDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = ResponsiveDialogProperties
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -4063,7 +4084,7 @@ private fun WorkoutReminderCard(viewModel: GymWpViewModel) {
     if (showSoundPickerModal) {
         Dialog(
             onDismissRequest = { showSoundPickerModal = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            properties = ResponsiveDialogProperties
         ) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
