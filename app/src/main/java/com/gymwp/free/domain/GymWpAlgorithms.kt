@@ -645,59 +645,53 @@ object ProgressiveOverloadAdvisor {
     ): OverloadSuggestion? {
         val latest = historyForExercise.maxByOrNull { it.timestampMillis } ?: return null
         val whenLbl = computeRelativeDateLabel(latest.timestampMillis, nowMillis)
-        val prefix = if (whenLbl == "sem. pasada") "Sem. pasada" else "Última vez ($whenLbl)"
+        val prefix = if (whenLbl == "sem. pasada") "Semana pasada" else "Anteriormente ($whenLbl)"
 
         return when (unitType) {
             0 -> {
                 if (latest.maxLoadKg > 0f) {
                     val lastKg = formatWeight(latest.maxLoadKg)
-                    val nextLoad = latest.maxLoadKg + 2.5f
-                    val nextKg = formatWeight(nextLoad)
                     OverloadSuggestion(
-                        summaryText = "$prefix: $lastKg kg → Prueba $nextKg kg",
-                        buttonLabel = "Usar $nextKg kg",
-                        suggestedLoadKg = nextLoad,
+                        summaryText = "$prefix: $lastKg kg",
+                        buttonLabel = "Usar $lastKg kg",
+                        suggestedLoadKg = latest.maxLoadKg,
                         suggestedRepsOrTime = null
                     )
                 } else {
                     val lastReps = extractBestSetReps(latest, 10)
-                    val nextReps = lastReps + 2
                     OverloadSuggestion(
-                        summaryText = "$prefix: $lastReps reps → Prueba $nextReps reps",
-                        buttonLabel = "Usar $nextReps reps",
+                        summaryText = "$prefix: $lastReps reps",
+                        buttonLabel = "Usar $lastReps reps",
                         suggestedLoadKg = null,
-                        suggestedRepsOrTime = nextReps
+                        suggestedRepsOrTime = lastReps
                     )
                 }
             }
             2 -> {
                 val lastSec = extractBestSetReps(latest, 30)
-                val nextSec = lastSec + 10
                 OverloadSuggestion(
-                    summaryText = "$prefix: ${lastSec}s → Prueba ${nextSec}s",
-                    buttonLabel = "Usar ${nextSec}s",
+                    summaryText = "$prefix: ${lastSec}s",
+                    buttonLabel = "Usar ${lastSec}s",
                     suggestedLoadKg = null,
-                    suggestedRepsOrTime = nextSec
+                    suggestedRepsOrTime = lastSec
                 )
             }
             3 -> {
                 val lastMin = extractBestSetReps(latest, 10)
-                val nextMin = lastMin + 2
                 OverloadSuggestion(
-                    summaryText = "$prefix: $lastMin min → Prueba $nextMin min",
-                    buttonLabel = "Usar $nextMin min",
+                    summaryText = "$prefix: $lastMin min",
+                    buttonLabel = "Usar $lastMin min",
                     suggestedLoadKg = null,
-                    suggestedRepsOrTime = nextMin
+                    suggestedRepsOrTime = lastMin
                 )
             }
             else -> {
                 val lastReps = extractBestSetReps(latest, 10)
-                val nextReps = lastReps + 2
                 OverloadSuggestion(
-                    summaryText = "$prefix: $lastReps reps → Prueba $nextReps reps",
-                    buttonLabel = "Usar $nextReps reps",
+                    summaryText = "$prefix: $lastReps reps",
+                    buttonLabel = "Usar $lastReps reps",
                     suggestedLoadKg = null,
-                    suggestedRepsOrTime = nextReps
+                    suggestedRepsOrTime = lastReps
                 )
             }
         }
