@@ -1,11 +1,13 @@
 package com.gymwp.free.ui.theme
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -14,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -91,10 +94,22 @@ fun rememberGymAdaptiveInfo(): GymAdaptiveInfo {
 }
 
 /**
- * Propiedades estándar para diálogos personalizados en Android 15 (targetSdk 35) y anteriores:
- * `decorFitsSystemWindows = false` garantiza que `WindowInsets.safeDrawing` reciba
- * correctamente los márgenes de la barra de navegación, status bar, notch y teclado (IME)
- * evitando que botones inferiores como "Guardar" queden tapados por la barra del sistema.
+ * Márgenes seguros reales medidos desde la Activity raíz (status bar, notch, navigation bar e IME).
+ * Se propagan a todos los Dialog porque en Android 15 (especialmente Motorola / OEMs con edge-to-edge)
+ * las ventanas separadas de Dialog a menudo reportan 0 dp en WindowInsets.safeDrawing.
+ */
+@Immutable
+data class ActivitySafeInsets(
+    val top: Dp = 0.dp,
+    val bottom: Dp = 0.dp,
+    val start: Dp = 0.dp,
+    val end: Dp = 0.dp
+)
+
+val LocalActivitySafeInsets = staticCompositionLocalOf { ActivitySafeInsets() }
+
+/**
+ * Propiedades estándar para diálogos personalizados en Android 15 (targetSdk 35) y anteriores.
  */
 val ResponsiveDialogProperties = DialogProperties(
     usePlatformDefaultWidth = false,
@@ -103,17 +118,30 @@ val ResponsiveDialogProperties = DialogProperties(
 
 /**
  * Contenedor seguro para diálogos personalizados (`ResponsiveDialogProperties`):
- * respeta status bar, navigation bar, recortes de cámara/notch (displayCutout) y teclado (IME),
- * limitando el ancho máximo en pantallas grandes y adaptando márgenes en pantallas compactas.
+ * combina los insets locales del diálogo con los insets reales de la Activity raíz para garantizar
+ * que ningún botón (como "Guardar") ni lista quede jamás detrás de la barra de navegación, notch o teclado.
  */
 fun Modifier.responsiveDialogContainer(
     maxWidth: Dp = 540.dp,
     verticalPadding: Dp = 12.dp
 ): Modifier = composed {
     val adaptive = LocalGymAdaptive.current
+    val layoutDirection = LocalLayoutDirection.current
+    val activityInsets = LocalActivitySafeInsets.current
+    val dialogInsets = WindowInsets.safeDrawing.asPaddingValues()
+
+    val safeTop = maxOf(dialogInsets.calculateTopPadding(), activityInsets.top)
+    val safeBottom = maxOf(dialogInsets.calculateBottomPadding(), activityInsets.bottom)
+    val safeStart = maxOf(dialogInsets.calculateStartPadding(layoutDirection), activityInsets.start)
+    val safeEnd = maxOf(dialogInsets.calculateEndPadding(layoutDirection), activityInsets.end)
+
     this
-        .windowInsetsPadding(WindowInsets.safeDrawing)
-        .padding(horizontal = adaptive.screenHorizontalPadding, vertical = verticalPadding)
+        .padding(
+            top = safeTop + verticalPadding,
+            bottom = safeBottom + verticalPadding,
+            start = safeStart + adaptive.screenHorizontalPadding,
+            end = safeEnd + adaptive.screenHorizontalPadding
+        )
         .widthIn(max = maxWidth)
         .fillMaxWidth()
 }

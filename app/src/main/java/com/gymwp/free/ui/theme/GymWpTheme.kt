@@ -1,5 +1,10 @@
 package com.gymwp.free.ui.theme
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -8,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 enum class AppThemeOption(
     val id: String,
@@ -248,10 +254,19 @@ fun GymWpTheme(
     }
 
     val adaptiveInfo = rememberGymAdaptiveInfo()
+    val layoutDirection = LocalLayoutDirection.current
+    val safeDrawingPadding = WindowInsets.safeDrawing.asPaddingValues()
+    val activitySafeInsets = ActivitySafeInsets(
+        top = safeDrawingPadding.calculateTopPadding(),
+        bottom = safeDrawingPadding.calculateBottomPadding(),
+        start = safeDrawingPadding.calculateStartPadding(layoutDirection),
+        end = safeDrawingPadding.calculateEndPadding(layoutDirection)
+    )
 
     CompositionLocalProvider(
         LocalGymPalette provides palette,
-        LocalGymAdaptive provides adaptiveInfo
+        LocalGymAdaptive provides adaptiveInfo,
+        LocalActivitySafeInsets provides activitySafeInsets
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

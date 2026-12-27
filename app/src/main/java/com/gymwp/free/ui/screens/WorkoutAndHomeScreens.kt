@@ -866,35 +866,37 @@ fun HomeWorkoutsScreen(
                                         lineHeight = 22.sp,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Spacer(Modifier.width(8.dp))
-                                    Surface(
-                                        color = GymOrange,
-                                        shape = RoundedCornerShape(11.dp),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .clickable {
-                                                onStartLiveWorkout(activePlan, day, displayedExercises)
-                                            }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                    if (isCollapsed) {
+                                        Spacer(Modifier.width(8.dp))
+                                        Surface(
+                                            color = GymOrange,
+                                            shape = RoundedCornerShape(11.dp),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(11.dp))
+                                                .clickable {
+                                                    onStartLiveWorkout(activePlan, day, displayedExercises)
+                                                }
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.PlayArrow,
-                                                contentDescription = "Iniciar Entrenamiento",
-                                                tint = GymOnPrimary,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(Modifier.width(3.dp))
-                                            Text(
-                                                text = "Iniciar",
-                                                color = GymOnPrimary,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 12.sp,
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PlayArrow,
+                                                    contentDescription = "Iniciar Entrenamiento",
+                                                    tint = GymOnPrimary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(Modifier.width(3.dp))
+                                                Text(
+                                                    text = "Iniciar",
+                                                    color = GymOnPrimary,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 12.sp,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
                                         }
                                     }
                                 }
