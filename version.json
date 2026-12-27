@@ -1,6 +1,6 @@
 {
-  "versionCode": 213,
-  "versionName": "2.13.0",
+  "versionCode": 214,
+  "versionName": "2.13.1",
   "apkUrl": "https://raw.githubusercontent.com/naxoest/Cheese-Workout-Planner/main/v1.apk",
-  "releaseNotes": "• Corrección definitiva de márgenes seguros en todos los diálogos (añadir datos, listar/añadir ejercicios, crear ejercicio y editores) propagando los insets reales de la barra de navegación y notch desde la Activity en Android 15.\n• Eliminación del botón duplicado de 'Iniciar' al expandir una rutina (queda el compacto cuando está cerrada y únicamente 'Iniciar Entrenamiento' arriba al abrirla)."
+  "releaseNotes": "• Tarjetas de rutina más limpias: eliminado el texto redundante 'Abrir ▾' (basta con tocar la rutina o la flecha para abrir/cerrar)."
 }
